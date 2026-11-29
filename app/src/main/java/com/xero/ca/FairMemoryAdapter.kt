@@ -31,10 +31,23 @@ object FairMemoryAdapter {
     private const val RESULT_OK = 0
     private const val RESULT_FAILED = 1
 
+    interface Listener {
+        /** TRIM 时执行；返回给系统的说明。 */
+        fun onTrimMemory(): String
+
+        /** KILL 时先保存现场；返回给系统的说明。 */
+        fun onKillMemory(): String
+    }
+
     private var initialized = false
+    private var listener: Listener? = null
     private var handler: Handler? = null
     private var receiver: BroadcastReceiver? = null
     private var remote: IBinder? = null
+
+    fun setListener(listener: Listener?) {
+        this.listener = listener
+    }
 
     fun initialize(context: Context) {
         if (initialized) return

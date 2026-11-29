@@ -30,6 +30,7 @@ class LandingActivity : Activity() {
         ScriptInterface.onLandingActivityCreate(this)
         val pad = (resources.displayMetrics.density * 12).toInt()
         val layout = LinearLayout(this).apply {
+            fitsSystemWindows = true
             orientation = LinearLayout.VERTICAL
             gravity = Gravity.CENTER
             setPadding(pad, pad, pad, pad)

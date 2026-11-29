@@ -43,6 +43,10 @@ class XApplication : Application() {
             }
         }
         FairMemoryAdapter.initialize(this)
+        FairMemoryAdapter.setListener(object : FairMemoryAdapter.Listener {
+            override fun onTrimMemory(): String = ScriptInterface.onFairMemory(true)
+            override fun onKillMemory(): String = ScriptInterface.onFairMemory(false)
+        })
 
         // 记下系统原来的处理器，崩溃时先自己上报，再交还给它
         Thread.setDefaultUncaughtExceptionHandler(

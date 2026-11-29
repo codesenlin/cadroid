@@ -80,7 +80,7 @@ android {
     defaultConfig {
         applicationId = "com.xero.ca"
         minSdk = 21
-        targetSdk = 34
+        targetSdk = 35
         versionCode = appVersionCode
         versionName = appVersionName
         buildConfigField("int", "SHELL_VERSION", "26")
@@ -182,6 +182,10 @@ dependencies {
 
     if (chelperAvailable) {
         implementation(files("libs/chelper-core.aar"))
+    }
+    // ITGSA 安全粘贴控件（可选）：有 aar 就接入，仅 Android 16+ 厂商系统可用
+    if (file("libs/SecurityPasteView.aar").exists()) {
+        implementation(files("libs/SecurityPasteView.aar"))
     }
     implementation(libs.androidx.activity.ktx)
     implementation(libs.androidx.annotation)

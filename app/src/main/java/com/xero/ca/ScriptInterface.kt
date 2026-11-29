@@ -27,6 +27,12 @@ import com.xero.ca.script.ScriptObject
 import java.io.File
 import java.io.IOException
 import java.net.URISyntaxException
+import java.util.concurrent.CountDownLatch
+import java.util.concurrent.TimeUnit
+
+import org.mozilla.javascript.Context as RhinoContext
+import org.mozilla.javascript.Function
+import org.mozilla.javascript.ScriptableObject
 
 /**
  * 暴露给核心脚本的 Java 接口对象。
@@ -429,6 +435,8 @@ class ScriptInterface(manager: ScriptManager) {
 
         fun onLandingActivityReady(activity: LandingActivity)
 
+        fun onFairMemory(trim: Boolean)
+
         fun onExitRequested()
 
         fun onOverlayBack()
@@ -565,6 +573,56 @@ class ScriptInterface(manager: ScriptManager) {
         @JvmStatic
         fun onLandingActivityReady(activity: LandingActivity) {
             getInstance()?.mBridge?.onLandingActivityReady(activity)
+        }
+
+        /** 公平内存回调：TRIM 清 CA 缓存，KILL 先保存现场；最多等脚本线程 1.5 秒。 */
+        /** 返回系统安全粘贴控件；系统不支持时返回 null。 */
+        @JvmStatic
+        fun newSecurePasteView(callback: Function?): android.view.View? {
+            val context = getInstance()?.mContext ?: return null
+            return SecurePaste.create(context) { text ->
+                try {
+                    val cx = RhinoContext.enter()
+                    try {
+                        callback?.call(
+                            cx,
+                            ScriptableObject.getTopLevelScope(callback),
+                            callback,
+                            arrayOf<Any>(text)
+                        )
+                    } finally {
+                        RhinoContext.exit()
+                    }
+                } catch (t: Throwable) {
+                    Log.w("SecurePaste", "callback failed", t)
+                }
+            }
+        }
+
+        @JvmStatic
+        fun onFairMemory(trim: Boolean): String {
+            val instance = getInstance() ?: return "no script"
+            val handler = ScriptManager.getInstance().getHandler() ?: return "no loop"
+            if (Looper.myLooper() == handler.looper) {
+                instance.mBridge?.onFairMemory(trim)
+                return if (trim) "trimmed" else "saved"
+            }
+            val latch = CountDownLatch(1)
+            val posted = handler.post {
+                try {
+                    instance.mBridge?.onFairMemory(trim)
+                } catch (t: Throwable) {
+                    Log.w("FairMemory", "CA fair-memory hook failed", t)
+                } finally {
+                    latch.countDown()
+                }
+            }
+            if (!posted) return "no handler"
+            return if (latch.await(1500, TimeUnit.MILLISECONDS)) {
+                if (trim) "trimmed" else "saved"
+            } else {
+                "timeout"
+            }
         }
 
         @JvmStatic

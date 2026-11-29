@@ -1,11 +1,14 @@
 <?xml version='1.0' encoding='utf-8'?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
-    xmlns:tools="http://schemas.android.com/tools">
+    xmlns:tools="http://schemas.android.com/tools"
+    android:installLocation="auto">
 
     <!-- quickjs-kt 的 AAR 声明 minSdk 23；App 仍支持 21，低版本设备不启用 worker 即可 -->
-    <uses-sdk tools:overrideLibrary="com.dokar.quickjs" />
+    <uses-sdk tools:overrideLibrary="com.dokar.quickjs,com.os.widget" />
 
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+    <!-- 安全粘贴控件在 Android 16 以下回退时用于读取剪贴板 -->
+    <uses-permission android:name="android.permission.READ_CLIPBOARD" />
     <uses-permission android:name="android.permission.INTERNET" />
     <uses-permission android:name="android.permission.WAKE_LOCK" />
     <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
