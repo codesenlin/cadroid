@@ -47,10 +47,17 @@ app/src/main/java/com/xero/ca/FairMemoryAdapter.kt
 - `XApplication.onCreate()` 中注册动态广播接收器
 - Android 13+ 使用 `RECEIVER_EXPORTED`
 - 接收器在独立 `HandlerThread` 上处理，避免阻塞主线程
-- `TRIM`：触发一次显式 GC，回收本进程可立即释放的临时内存
-- `KILL`：当前没有需要持久化的页面现场，直接回传成功
+- `TRIM`：触发一次显式 GC，并通知 CA 清空拓展包缓存
+- `KILL`：通知 CA `trySave()` 保存现场，再回传结果
+- CA 回调通过 `FairMemoryAdapter.Listener` 注册，最多等待脚本线程 1.5 秒
 - 回调通过 Binder `TRANSACTION_EXCEPTION_REPLY` 完成
 
-## 后续
+## CA 回调
 
-CA 的图片缓存、WebView 缓存由 CA 自己持有，目前不强行清空。等 CA 侧需要响应公平内存时，可以在 `FairMemoryAdapter` 里加一个回调接口，让 CA 注册自己的释放逻辑。
+```text
+TRIM → CA.Library.clearCache()
+KILL → CA.trySave()
+```
+
+如果脚本还没准备好，或脚本线程在 1.5 秒内没有处理完，仍会向系统回传
+`trimmed` / `timeout` / `no script`，不会让系统等待超时。

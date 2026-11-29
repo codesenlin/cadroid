@@ -68,7 +68,7 @@ if (!NativeCapabilities.canDrawOverlays(context)) {
 
 ```text
 compileSdk = 37
-targetSdk  = 34
+targetSdk  = 35
 minSdk     = 21
 ```
 

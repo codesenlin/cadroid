@@ -6,7 +6,7 @@
 
 ```text
 compileSdk = 37
-targetSdk  = 34
+targetSdk  = 35
 minSdk     = 21
 验证设备   = Android 14（API 34）
 ```
@@ -139,7 +139,7 @@ packaging {
 </service>
 ```
 
-targetSdk 34 下启动前台服务不会因为缺少类型而抛异常。
+targetSdk 35 下启动前台服务仍需声明类型；当前已声明 specialUse。
 
 ### 包可见性
 
@@ -233,7 +233,10 @@ CA 设置页调用 `ScriptInterface.setApplicationLocales()`，原生资源和 C
 
 ### Edge-to-edge / WindowInsets
 
-targetSdk 35+ 会强制 edge-to-edge。当前 targetSdk 34 尚未触发，但升到 35 之前需要处理：
+targetSdk 35 起会强制 edge-to-edge。当前已把 Splash / Landing 的内容根布局设为
+`fitsSystemWindows="true"`，由系统栏 inset 留出安全区；悬浮窗仍按自己的窗口类型处理。
+
+升级到 35 后需要重点回归：
 
 - 悬浮窗和全屏页面的系统栏 inset
 - 键盘弹出时的布局
@@ -241,27 +244,27 @@ targetSdk 35+ 会强制 edge-to-edge。当前 targetSdk 34 尚未触发，但升
 
 ### 通知权限
 
-`POST_NOTIFICATIONS` 已在启动流程中检查，targetSdk 34 下无需额外迁移。
+`POST_NOTIFICATIONS` 已在启动流程中检查，targetSdk 35 下无需额外迁移。
 
 ## 版本策略
 
-`compileSdk` 保持在 37，`targetSdk` 当前为 34。
+`compileSdk` 保持在 37，`targetSdk` 当前为 35。
 
 暂不直接升到 37 的原因：
 
 - edge-to-edge 强制
 - Android 16 对固定方向的忽略
 - 前台服务/后台启动限制的进一步收紧
-- 需要逐项在 API 34 真机和更高版本上回归
+- 需要逐项在 API 34 / API 35 真机上回归
 
 升级时应单独开一轮，不要和普通 refactor 混在一起。
 
 ## 验证清单
 
 - [x] 悬浮窗预测性返回
-- [x] targetSdk 34 安装启动
+- [x] targetSdk 35 安装启动（API 34 设备兼容回归）
+- [ ] Android 15 / API 35 真机 edge-to-edge 回归
 - [x] 16 KB page 配置
 - [x] 图片选择 Photo Picker 编译/安装
 - [ ] Photo Picker 真机点选背景图片
 - [x] SplashScreen API 接入
-- [ ] targetSdk 35+ edge-to-edge 回归
