@@ -6,7 +6,7 @@
 
 ```text
 compileSdk = 37
-targetSdk  = 35
+targetSdk  = 36
 minSdk     = 21
 验证设备   = Android 14（API 34）
 ```
@@ -139,7 +139,7 @@ packaging {
 </service>
 ```
 
-targetSdk 35 下启动前台服务仍需声明类型；当前已声明 specialUse。
+targetSdk 36 下启动前台服务仍需声明类型；当前已声明 specialUse。
 
 ### 包可见性
 
@@ -233,8 +233,9 @@ CA 设置页调用 `ScriptInterface.setApplicationLocales()`，原生资源和 C
 
 ### Edge-to-edge / WindowInsets
 
-targetSdk 35 起会强制 edge-to-edge。当前已把 Splash / Landing 的内容根布局设为
-`fitsSystemWindows="true"`，由系统栏 inset 留出安全区；悬浮窗仍按自己的窗口类型处理。
+targetSdk 36 起 edge-to-edge 强制生效，且不能再通过
+`windowOptOutEdgeToEdgeEnforcement` 退出。当前已把 Splash / Landing 的内容根布局
+设为 `fitsSystemWindows="true"`，由系统栏 inset 留出安全区；悬浮窗仍按自己的窗口类型处理。
 
 升级到 35 后需要重点回归：
 
@@ -244,11 +245,11 @@ targetSdk 35 起会强制 edge-to-edge。当前已把 Splash / Landing 的内容
 
 ### 通知权限
 
-`POST_NOTIFICATIONS` 已在启动流程中检查，targetSdk 35 下无需额外迁移。
+`POST_NOTIFICATIONS` 已在启动流程中检查，targetSdk 36 下无需额外迁移。
 
 ## 版本策略
 
-`compileSdk` 保持在 37，`targetSdk` 当前为 35。
+`compileSdk` 保持在 37，`targetSdk` 当前为 36。
 
 暂不直接升到 37 的原因：
 
@@ -262,8 +263,8 @@ targetSdk 35 起会强制 edge-to-edge。当前已把 Splash / Landing 的内容
 ## 验证清单
 
 - [x] 悬浮窗预测性返回
-- [x] targetSdk 35 安装启动（API 34 设备兼容回归）
-- [ ] Android 15 / API 35 真机 edge-to-edge 回归
+- [x] targetSdk 36 安装启动（API 34 设备兼容回归）
+- [ ] Android 16 / API 36 真机 edge-to-edge 回归
 - [x] 16 KB page 配置
 - [x] 图片选择 Photo Picker 编译/安装
 - [ ] Photo Picker 真机点选背景图片
