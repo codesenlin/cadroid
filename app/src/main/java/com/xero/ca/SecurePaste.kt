@@ -23,6 +23,16 @@ import com.os.widget.SecurityPasteView
 object SecurePaste {
     private const val TAG = "SecurePaste"
 
+    fun isSystemSupported(context: Context): Boolean {
+        if (Build.VERSION.SDK_INT < 36) return false
+        return try {
+            SecurityPasteView(context).securityWidgetAvailable()
+        } catch (t: Throwable) {
+            Log.w(TAG, "unable to check SecurityPasteView", t)
+            false
+        }
+    }
+
     fun create(context: Context, onPaste: (String) -> Unit): View? {
         if (Build.VERSION.SDK_INT < 23) return null
         if (Build.VERSION.SDK_INT >= 36) {
@@ -31,6 +41,9 @@ object SecurePaste {
             } catch (t: Throwable) {
                 Log.w(TAG, "SecurityPasteView unavailable", t)
             }
+            // 36+ 非厂商系统没有安全控件；不要用普通按钮冒充安全粘贴。
+            Log.d(TAG, "secure widget unavailable; no fallback on API 36+")
+            return null
         }
         return createFallback(context, onPaste)
     }
@@ -41,6 +54,19 @@ object SecurePaste {
         if (!view.securityWidgetAvailable()) {
             Log.d(TAG, "secure widget unavailable; using fallback")
             return null
+        }
+        // 统一成 CA 的绿色粘贴按钮风格，避免 36+ 系统控件与回退样式差异过大。
+        try {
+            view.setBgColor(0xFF4CAF50.toInt())
+            view.setFontColor(0xFFFFFFFF.toInt())
+            view.setIconColor(0xFFFFFFFF.toInt())
+            view.setBorderRadius(0)
+            view.setFontSize(dp(context, 15))
+            view.setTextType(0)
+            view.setIconTextVisible(false, true)
+            view.setFeedback(80)
+        } catch (t: Throwable) {
+            Log.w(TAG, "unable to style SecurityPasteView", t)
         }
         view.addCallback(object : SecurityPasteView.PasteCallback {
             override fun onPaste(clipData: ClipData?) {
@@ -63,8 +89,12 @@ object SecurePaste {
             gravity = Gravity.CENTER
             setTextSize(TypedValue.COMPLEX_UNIT_SP, 15f)
             setTextColor(0xFFFFFFFF.toInt())
-            setBackgroundColor(0xFF4CAF50.toInt())
-            setPadding(dp(context, 10), dp(context, 8), dp(context, 10), dp(context, 8))
+            minimumWidth = dp(context, 56)
+            setPadding(dp(context, 12), dp(context, 8), dp(context, 12), dp(context, 8))
+            val bg = android.graphics.drawable.GradientDrawable()
+            bg.setColor(0xFF4CAF50.toInt())
+            bg.cornerRadius = 0f
+            background = bg
             isClickable = true
             isFocusable = true
             setOnClickListener {

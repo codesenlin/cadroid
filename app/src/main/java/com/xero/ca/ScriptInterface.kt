@@ -576,6 +576,12 @@ class ScriptInterface(manager: ScriptManager) {
         }
 
         /** 公平内存回调：TRIM 清 CA 缓存，KILL 先保存现场；最多等脚本线程 1.5 秒。 */
+        @JvmStatic
+        fun isSecurePasteSystemAvailable(): Boolean {
+            val context = getInstance()?.mContext ?: return false
+            return SecurePaste.isSystemSupported(context)
+        }
+
         /** 返回系统安全粘贴控件；系统不支持时返回 null。 */
         @JvmStatic
         fun newSecurePasteView(callback: Function?): android.view.View? {
