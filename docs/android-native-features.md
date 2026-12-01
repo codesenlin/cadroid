@@ -6,7 +6,7 @@
 
 ```text
 compileSdk = 37
-targetSdk  = 36
+targetSdk  = 37
 minSdk     = 21
 验证设备   = Android 14（API 34）
 ```
@@ -139,7 +139,7 @@ packaging {
 </service>
 ```
 
-targetSdk 36 下启动前台服务仍需声明类型；当前已声明 specialUse。
+targetSdk 37 下启动前台服务仍需声明类型；当前已声明 specialUse。
 
 ### 包可见性
 
@@ -245,26 +245,26 @@ targetSdk 36 起 edge-to-edge 强制生效，且不能再通过
 
 ### 通知权限
 
-`POST_NOTIFICATIONS` 已在启动流程中检查，targetSdk 36 下无需额外迁移。
+`POST_NOTIFICATIONS` 已在启动流程中检查，targetSdk 37 下无需额外迁移。
 
 ## 版本策略
 
-`compileSdk` 保持在 37，`targetSdk` 当前为 36。
+`compileSdk` 为 37，`targetSdk` 当前为 37（Android 17）。
 
-暂不直接升到 37 的原因：
+API 37 需要重点回归：
 
-- edge-to-edge 强制
-- Android 16 对固定方向的忽略
-- 前台服务/后台启动限制的进一步收紧
-- 需要逐项在 API 34 / API 35 真机上回归
+- edge-to-edge 与系统栏 inset
+- 大屏/固定方向处理
+- 前台服务与后台启动限制
+- API 34 / API 35 设备兼容安装与启动
 
-升级时应单独开一轮，不要和普通 refactor 混在一起。
+targetSdk 变化单独提交，避免和普通 refactor 混在一起。
 
 ## 验证清单
 
 - [x] 悬浮窗预测性返回
-- [x] targetSdk 36 安装启动（API 34 设备兼容回归）
-- [ ] Android 16 / API 36 真机 edge-to-edge 回归
+- [x] targetSdk 37 安装启动（API 34 设备兼容回归）
+- [ ] Android 17 / API 37 真机 edge-to-edge 回归
 - [x] 16 KB page 配置
 - [x] 图片选择 Photo Picker 编译/安装
 - [ ] Photo Picker 真机点选背景图片
