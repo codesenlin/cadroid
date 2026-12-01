@@ -1,6 +1,7 @@
 # 命令助手 Android
 
 [![CI](https://github.com/codesenlin/cadroid/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/codesenlin/cadroid/actions/workflows/ci.yml)
+[![CodeQL](https://github.com/codesenlin/cadroid/actions/workflows/codeql.yml/badge.svg?branch=main)](https://github.com/codesenlin/cadroid/actions/workflows/codeql.yml)
 [![](https://img.shields.io/badge/powered_by-dsh-4D6BFE?style=flat-square&logo=deepseek&logoColor=white)](https://github.com/deepseek-ai/deepseek-harness)
 [![License](https://img.shields.io/github/license/codesenlin/cadroid?style=flat-square&label=license&color=blue)](LICENSE)
 [![Version](https://img.shields.io/badge/dynamic/json?url=https%3A%2F%2Fraw.githubusercontent.com%2Fcodesenlin%2Fcadroid%2Fdev%2Fapp%2Fversion.json&query=%24.version&label=version&style=flat-square&color=ff69b4)](https://github.com/codesenlin/cadroid)
@@ -108,7 +109,7 @@ foojay-resolver，缺了会自动下载（Android Studio 用的是它自带的 J
 CA 仓库的扩展构建产物：
 
 ```text
-CA/build/extensions/pews-api/pews-api.jar
+CA/build/extensions/PEWS-API/pews-api.jar
 ```
 
 复制到：
@@ -128,7 +129,7 @@ implementation(libs.java.websocket)
 ```
 
 详细依赖见 CA 的
-[extensions/pews-api/MANUAL-DEPS.md](https://github.com/codesenlin/CA/blob/canary/extensions/pews-api/MANUAL-DEPS.md)。
+[extensions/PEWS-API/MANUAL-DEPS.md](https://github.com/codesenlin/CA/blob/canary/extensions/PEWS-API/MANUAL-DEPS.md)。
 
 ### CHelper 解析内核（可选）
 
