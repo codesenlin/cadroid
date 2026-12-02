@@ -138,6 +138,38 @@ arm64-v8a），没有 x86 / x86_64。所以它天然是"小众架构跑不了"�
 `-Pca.withGdt=false` 时走 `src/stub/gdt` 的空实现，广告相关代码编译进空壳，
 `BuildConfig.GDT_ENABLED = false`，运行期不会尝试加载原生库。
 
+### 当前广告位状态（2026-12-01）
+
+本地默认配置：
+
+```text
+GDT AppID: 1107916436
+GDT PosID: 1050973274769770
+```
+
+Android 14 真机启动时 GDT 初始化成功，但开屏广告请求返回：
+
+```text
+code=100133
+msg=广告位填写错误，或广告位状态处于关闭状态；新建广告位需等待 30 分钟
+```
+
+结论：
+
+- 不是 GDT SDK 没初始化
+- 不是 READ_PHONE_STATE 被移除
+- 当前 PosID 在优量汇后台不可用/未开启/未生效
+
+处理：
+
+```text
+1. 到优量汇后台确认 PosID 属于当前 AppID 且已开启
+2. 换一个可用的开屏广告位
+3. 如果暂时没有可用广告位，用 -Pca.withGdt=false 构建，避免无效请求
+```
+
+在广告位修复前，应用会按“无填充”跳过广告，不会卡启动。
+
 装了 GDT 的包在非 ARM 设备上也不会崩：
 
 - 启动时 `GdtSupport.isAbiSupported()` 先查 `Build.SUPPORTED_ABIS`，不含 ARM 就

@@ -1,0 +1,52 @@
+ITGSA permission state evidence
+==============================
+App: com.xero.ca.debug
+Version: 1.2.20 (20769)
+Device: OPPO PERM10 / Android 14 (API 34)
+Date: 2026-12-01
+
+Manifest changes:
+  READ_CLIPBOARD removed (not a runtime permission required for
+  foreground ClipboardManager access).
+
+dumpsys package (selected):
+  POST_NOTIFICATIONS       granted=false
+  SYSTEM_ALERT_WINDOW      granted=false (permission model)
+  MANAGE_EXTERNAL_STORAGE  granted=false
+  REQUEST_INSTALL_PACKAGES granted=false
+  READ_PHONE_STATE         granted=true
+
+appops:
+  SYSTEM_ALERT_WINDOW: allow
+
+Accessibility:
+  enabled_accessibility_services: empty
+
+Notes:
+  SYSTEM_ALERT_WINDOW grant is represented by appops allow on this ROM.
+  QUERY_ALL_PACKAGES is visible in dumpsys but not declared directly in
+  app/src/main/AndroidManifest.xml; likely merged from a dependency.
+
+
+Update 2026-12-01:
+  Removed READ_PHONE_STATE and REQUEST_INSTALL_PACKAGES from the app
+  manifest, plus tools:node="remove" to suppress SDK-merged declarations.
+  CA's READ_PHONE_STATE permission request group was removed.
+
+  APK aapt2 dump permissions: neither READ_PHONE_STATE nor
+  REQUEST_INSTALL_PACKAGES present.
+  dumpsys package: neither permission present.
+  App starts; no FATAL / SecurityException observed.
+
+  Still to verify:
+    GDT ad display after removing READ_PHONE_STATE
+    TalkingData attribution after removing READ_PHONE_STATE
+    QUERY_ALL_PACKAGES (merged by dependency)
+
+
+Update 2026-12-01 (AAR merge):
+  Removed app-level <uses-permission> declarations for READ_PHONE_STATE
+  and REQUEST_INSTALL_PACKAGES. Both are now brought in by AAR manifest
+  merging (aapt2 dump permissions confirms).
+  CA no longer requests READ_PHONE_STATE; it only shows a one-time
+  suggestion toast.

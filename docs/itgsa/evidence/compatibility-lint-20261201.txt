@@ -1,0 +1,26 @@
+ITGSA compatibility lint evidence
+=================================
+App: com.xero.ca.debug
+Version: 1.2.20 (20769)
+Date: 2026-12-01
+Command:
+  ./gradlew :app:lintDebug --no-daemon --console=plain
+  ./gradlew :app:lintReportDebug --offline --no-daemon --console=plain
+
+Result:
+  BUILD SUCCESSFUL
+  Lint errors: 0
+  Warnings:
+    - OldTargetApi: stale report only; current targetSdk=37
+    - GradleDependency: activity-ktx / core-ktx newer available
+    - DiscouragedApi: screenOrientation="user" ignored on Android 16+
+    - TrustAllX509TrustManager: TalkingData SDK jar
+    - NotShrinkingResources: debug build isShrinkResources=false
+    - UseKtx: SharedPreferences.edit suggestions
+
+Non-SDK API scan:
+  No veridex tool in the installed SDK; not executed.
+  Lint does not perform hidden-API scanning.
+
+Report:
+  app/build/reports/lint-results-debug.txt

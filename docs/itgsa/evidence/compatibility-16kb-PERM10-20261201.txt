@@ -1,0 +1,58 @@
+ITGSA 16KB evidence
+===================
+App: com.xero.ca.debug
+Version: 1.2.20 (20769)
+Device: OPPO PERM10 / Android 14 (API 34)
+Date: 2026-12-01
+
+APK:
+  CA/build/outputs/debugApk/app-debug.apk
+
+ABIs in APK:
+  arm64-v8a
+  armeabi
+  armeabi-v7a
+  riscv64
+  x86
+  x86_64
+
+zipalign:
+  command: zipalign -c -P 16 4 app-debug.apk
+  exit: 0 (pass)
+
+ELF LOAD alignment (arm64-v8a):
+  libCHelperAndroid.so: 0x4000
+  libquickjs.so:        0x4000
+  libturingad.so:       0x4000
+
+ELF LOAD alignment (x86_64):
+  libCHelperAndroid.so: 0x4000
+  libquickjs.so:        0x4000
+
+ELF LOAD alignment (32-bit ABIs):
+  armeabi-v7a/libCHelperAndroid.so: 0x4000
+  armeabi-v7a/libquickjs.so:        0x4000
+  armeabi-v7a/libturingad.so:       0x4000
+  armeabi/libturingad.so:           0x4000
+  x86/libCHelperAndroid.so:         0x4000
+  x86/libquickjs.so:                0x4000
+  riscv64/libCHelperAndroid.so:     0x4000
+
+Conclusion:
+  APK zip alignment and all packaged shared libraries checked (arm64-v8a,
+  x86_64, armeabi-v7a, armeabi, x86, riscv64) use 0x4000 LOAD alignment.
+GDT plugin internal .so (assets/gdt_plugin/gdtadv2.jar):
+  arm64-v8a/libturingau.so: 0x4000
+  arm64-v8a/libyaqbasic.so: 0x4000
+  arm64-v8a/libyaqpro.so:   0x4000
+  armeabi/libturingau.so:   0x4000
+  armeabi/libyaqbasic.so:   0x4000
+  armeabi/libyaqpro.so:     0x4000
+
+Conclusion:
+  All packaged and GDT plugin-internal shared libraries checked use
+  0x4000 LOAD alignment.
+
+Note:
+  This is a static check on an Android 14 (4KB) device, not a runtime
+  test on a 16KB-page device.
