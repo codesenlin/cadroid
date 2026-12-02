@@ -5,8 +5,6 @@ import android.content.pm.PackageManager
 import android.os.Build
 import android.os.Bundle
 import android.os.Handler
-import android.window.OnBackInvokedCallback
-import android.window.OnBackInvokedDispatcher
 import androidx.activity.ComponentActivity
 import androidx.activity.result.ActivityResultLauncher
 import androidx.activity.result.contract.ActivityResultContracts
@@ -14,7 +12,7 @@ import com.xero.ca.script.ScriptObject
 
 class PermissionRequestActivity : ComponentActivity() {
     private var mCallback: Callback? = null
-    private var mBackCallback: OnBackInvokedCallback? = null
+    private var mBackCallback: Any? = null
     private lateinit var mLauncher: ActivityResultLauncher<Array<String>>
     private var mPendingRequestCode = 0
     private var mPendingPermissions: Array<String> = emptyArray()
@@ -41,10 +39,7 @@ class PermissionRequestActivity : ComponentActivity() {
             )
         }
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-            val callback = OnBackInvokedCallback { cancelAndFinish() }
-            mBackCallback = callback
-            onBackInvokedDispatcher.registerOnBackInvokedCallback(
-                OnBackInvokedDispatcher.PRIORITY_DEFAULT, callback)
+            mBackCallback = BackInvokedCompat.register(this) { cancelAndFinish() }
         }
     }
 
@@ -62,9 +57,7 @@ class PermissionRequestActivity : ComponentActivity() {
 
     override fun onDestroy() {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-            mBackCallback?.let {
-                onBackInvokedDispatcher.unregisterOnBackInvokedCallback(it)
-            }
+            BackInvokedCompat.unregister(this, mBackCallback)
         }
         mCallback?.onEndPermissionRequest(this)
         super.onDestroy()

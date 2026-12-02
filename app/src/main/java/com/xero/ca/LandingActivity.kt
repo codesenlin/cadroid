@@ -8,8 +8,6 @@ import androidx.core.net.toUri
 import android.os.Build
 import android.os.Bundle
 import android.provider.Settings
-import android.window.OnBackInvokedCallback
-import android.window.OnBackInvokedDispatcher
 import android.view.Gravity
 import android.widget.Button
 import android.widget.LinearLayout
@@ -23,7 +21,7 @@ import com.xero.ca.api.NativeCapabilities
  */
 class LandingActivity : Activity() {
     private lateinit var mHelp: TextView
-    private var mBackCallback: OnBackInvokedCallback? = null
+    private var mBackCallback: Any? = null
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -56,10 +54,7 @@ class LandingActivity : Activity() {
         setContentView(layout)
         updateModeText()
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-            val callback = OnBackInvokedCallback { goToDesktop() }
-            mBackCallback = callback
-            onBackInvokedDispatcher.registerOnBackInvokedCallback(
-                OnBackInvokedDispatcher.PRIORITY_DEFAULT, callback)
+            mBackCallback = BackInvokedCompat.register(this) { goToDesktop() }
         }
     }
 
@@ -77,9 +72,7 @@ class LandingActivity : Activity() {
     override fun onDestroy() {
         ScriptInterface.onLandingActivityDestroy(this)
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-            mBackCallback?.let {
-                onBackInvokedDispatcher.unregisterOnBackInvokedCallback(it)
-            }
+            BackInvokedCompat.unregister(this, mBackCallback)
         }
         super.onDestroy()
     }

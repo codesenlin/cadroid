@@ -37,7 +37,7 @@ import androidx.core.net.toUri
 object NativeCapabilities {
     const val PREDICTIVE_BACK_MIN_SDK = Build.VERSION_CODES.TIRAMISU
 
-    private val backCallbacks = WeakHashMap<View, Pair<Any, OnBackInvokedCallback>>()
+    private val backCallbacks = WeakHashMap<View, Pair<Any, Any>>()
 
     fun isPredictiveBackSupported(): Boolean = Build.VERSION.SDK_INT >= PREDICTIVE_BACK_MIN_SDK
 

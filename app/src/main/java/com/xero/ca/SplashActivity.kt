@@ -9,8 +9,6 @@ import android.view.KeyEvent
 import android.view.View
 import android.widget.FrameLayout
 import android.widget.TextView
-import android.window.OnBackInvokedCallback
-import android.window.OnBackInvokedDispatcher
 import androidx.core.splashscreen.SplashScreen
 import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
 
@@ -21,7 +19,7 @@ class SplashActivity : Activity() {
     private lateinit var mAdSkipView: TextView
     private lateinit var mAdSecondsView: TextView
     private lateinit var mProvider: AdProvider
-    private var mBackCallback: OnBackInvokedCallback? = null
+    private var mBackCallback: Any? = null
     private var mSplashDismissed = false
     private var mSplashScreen: SplashScreen? = null
 
@@ -40,12 +38,9 @@ class SplashActivity : Activity() {
             return
         }
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-            val callback = OnBackInvokedCallback {
+            mBackCallback = BackInvokedCompat.register(this) {
                 if (mProvider.isCompleted()) finish()
             }
-            mBackCallback = callback
-            onBackInvokedDispatcher.registerOnBackInvokedCallback(
-                OnBackInvokedDispatcher.PRIORITY_DEFAULT, callback)
         }
         val provider = AdProvider.getInstance()
         mProvider = provider
@@ -61,9 +56,7 @@ class SplashActivity : Activity() {
 
     override fun onDestroy() {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-            mBackCallback?.let {
-                onBackInvokedDispatcher.unregisterOnBackInvokedCallback(it)
-            }
+            BackInvokedCompat.unregister(this, mBackCallback)
         }
         ScriptInterface.onSplashActivityDestroy(this)
         if (::mProvider.isInitialized) mProvider.release()

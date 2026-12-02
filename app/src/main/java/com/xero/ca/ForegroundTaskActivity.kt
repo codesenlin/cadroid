@@ -7,8 +7,6 @@ import android.os.Build
 import android.os.Bundle
 import android.os.Handler
 import android.view.KeyEvent
-import android.window.OnBackInvokedCallback
-import android.window.OnBackInvokedDispatcher
 
 import com.xero.ca.script.ScriptObject
 
@@ -19,7 +17,7 @@ import com.xero.ca.script.ScriptObject
 class ForegroundTaskActivity : Activity() {
     private var mDelegee: Delegee? = null
     private var mModal = false
-    private var mBackCallback: OnBackInvokedCallback? = null
+    private var mBackCallback: Any? = null
 
     override fun onCreate(savedInstanceState: Bundle?) {
         ScriptInterface.onBeginForegroundTask(this, intent)
@@ -28,12 +26,9 @@ class ForegroundTaskActivity : Activity() {
         }
         super.onCreate(savedInstanceState)
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-            val callback = OnBackInvokedCallback {
+            mBackCallback = BackInvokedCompat.register(this) {
                 if (!mModal) finish()
             }
-            mBackCallback = callback
-            onBackInvokedDispatcher.registerOnBackInvokedCallback(
-                OnBackInvokedDispatcher.PRIORITY_DEFAULT, callback)
         }
     }
 
@@ -77,9 +72,7 @@ class ForegroundTaskActivity : Activity() {
 
     override fun onDestroy() {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-            mBackCallback?.let {
-                onBackInvokedDispatcher.unregisterOnBackInvokedCallback(it)
-            }
+            BackInvokedCompat.unregister(this, mBackCallback)
         }
         mDelegee?.onDestroy(this)
         super.onDestroy()
