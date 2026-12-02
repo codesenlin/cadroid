@@ -7,8 +7,7 @@
     <uses-sdk tools:overrideLibrary="com.dokar.quickjs,com.os.widget" />
 
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
-    <!-- 安全粘贴控件在 Android 16 以下回退时用于读取剪贴板 -->
-    <uses-permission android:name="android.permission.READ_CLIPBOARD" />
+    <!-- 剪贴板由前台应用通过 ClipboardManager 读取，不需要声明 READ_CLIPBOARD -->
     <uses-permission android:name="android.permission.INTERNET" />
     <uses-permission android:name="android.permission.WAKE_LOCK" />
     <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
@@ -27,9 +26,9 @@
         tools:ignore="ScopedStorage" />
 
     <!--TalkingData SDK, GDT union SDK-->
-    <uses-permission android:name="android.permission.READ_PHONE_STATE" />
+    <!-- READ_PHONE_STATE / REQUEST_INSTALL_PACKAGES 不在应用清单显式声明，
+         由 SDK/AAR 的清单合并决定是否带入。 -->
     <uses-permission android:name="android.permission.ACCESS_WIFI_STATE" />
-    <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
 
     <queries>
         <intent>

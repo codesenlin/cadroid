@@ -165,11 +165,17 @@ class ScriptInterface(manager: ScriptManager) {
 
     fun getAdsEnabled(): Boolean = mPreference.getAdsEnabled()
 
-    fun setAdsEnabled(v: Boolean) = mPreference.setAdsEnabled(v)
+    fun setAdsEnabled(v: Boolean) {
+        mPreference.setAdsEnabled(v)
+        if (v) XApplication.initAdsSdk(mContext.applicationContext)
+    }
 
     fun getAnalyticsEnabled(): Boolean = mPreference.getAnalyticsEnabled()
 
-    fun setAnalyticsEnabled(v: Boolean) = mPreference.setAnalyticsEnabled(v)
+    fun setAnalyticsEnabled(v: Boolean) {
+        mPreference.setAnalyticsEnabled(v)
+        if (v) XApplication.initAnalyticsSdk(mContext.applicationContext)
+    }
 
     fun isAdSupported(): Boolean = BuildConfig.GDT_ENABLED
 
@@ -576,6 +582,20 @@ class ScriptInterface(manager: ScriptManager) {
         }
 
         /** 公平内存回调：TRIM 清 CA 缓存，KILL 先保存现场；最多等脚本线程 1.5 秒。 */
+        /** CA 在用户同意隐私政策后调用；未同意前不初始化采集/广告 SDK。 */
+        @JvmStatic
+        fun initPrivacySdks() {
+            val context = getInstance()?.mContext ?: return
+            XApplication.initPrivacySdks(context.applicationContext)
+        }
+
+        /** 协议更新或恢复默认数据时调用，清掉原生同意标记。 */
+        @JvmStatic
+        fun clearPrivacyConsent() {
+            val context = getInstance()?.mContext ?: return
+            XApplication.clearPrivacyConsent(context.applicationContext)
+        }
+
         @JvmStatic
         fun isSecurePasteSystemAvailable(): Boolean {
             val context = getInstance()?.mContext ?: return false

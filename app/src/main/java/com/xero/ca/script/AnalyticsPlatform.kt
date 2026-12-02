@@ -5,6 +5,7 @@ import android.content.Context
 
 import com.tendcloud.tenddata.TalkingDataSDK
 import com.xero.ca.Preference
+import com.xero.ca.XApplication
 
 import java.util.HashMap
 

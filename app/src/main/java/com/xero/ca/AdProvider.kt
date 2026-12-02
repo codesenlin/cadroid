@@ -71,8 +71,16 @@ class AdProvider {
         }
         mHandler.removeCallbacksAndMessages(null)
         val preference = Preference.getInstance(activity)
-        if (preference.checkFirstRun() || !preference.getAdsEnabled() || !isAdEnabled()) {
+        val firstRun = preference.checkFirstRun()
+        if (firstRun || !preference.getAdsEnabled() || !isAdEnabled()) {
             // 首次启动或未配置广告位时不请求广告，直接进入脚本
+            android.util.Log.i(
+                "CA",
+                "skip splash ad: firstRun=" + firstRun +
+                    " enabled=" + preference.getAdsEnabled() +
+                    " ready=" + GdtState.ready +
+                    " reason=" + GdtState.reason
+            )
             mADListener.onADDismissed()
             return
         }
@@ -170,6 +178,7 @@ class AdProvider {
             mHandler.removeCallbacksAndMessages(null)
             val errorCode = adError?.errorCode ?: 0
             val errorMsg = adError?.errorMsg
+            android.util.Log.i("CA", "splash ad no fill: code=" + errorCode + " msg=" + errorMsg)
             val adEnabled = errorCode >= 5000
             reportError(errorCode, errorMsg)
             dispatchComplete(adEnabled, errorMsg)

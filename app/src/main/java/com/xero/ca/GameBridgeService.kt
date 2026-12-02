@@ -30,6 +30,7 @@ class GameBridgeService : Service(), Handler.Callback {
     private val mHandler = Handler(this)
 
     override fun onBind(intent: Intent?): IBinder? {
+        if (!GameBridgeAuth.isTrustedCaller(this)) return null
         if (instance.get() != null) return null
         instance = WeakReference(this)
         if (ScriptManager.hasInstance()) {
