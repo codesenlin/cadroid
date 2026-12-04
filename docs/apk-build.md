@@ -192,7 +192,7 @@ msg=广告位填写错误，或广告位状态处于关闭状态；新建广告�
 
 脚本引擎也是同样的思路：主引擎固定 Rhino（纯 Java，任何架构可用）；QuickJS
 只作为纯计算侧载 worker（`quickjs-kt`，四 ABI），库缺失/API 过低时 worker
-静默不可用，脚本功能不受影响（见 `docs/migration-kotlin-quickjs.md`）。
+静默不可用，脚本功能不受影响（见 `docs/js-engine.md`）。
 
 实测（把 release APK 的 `lib/**` 全删掉再装到 Android 14）：应用正常启动，
 只是广告关闭。x86 设备就属于这种情况。

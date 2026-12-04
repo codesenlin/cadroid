@@ -204,12 +204,12 @@ Secret 配置（逐条合并）:
 
 | 文档                                                                 | 说明                                                          |
 |----------------------------------------------------------------------|---------------------------------------------------------------|
-| [docs/quickjs-sidecar.md](docs/quickjs-sidecar.md)                   | **为什么 QuickJS 只做侧载**、前后性能对比、给后来者的验证清单 |
-| [docs/migration-kotlin-quickjs.md](docs/migration-kotlin-quickjs.md) | Kotlin 化 + JS 引擎迁移的完整过程记录（E0-E2.17）             |
+| [docs/js-engine.md](docs/js-engine.md)                               | JS 引擎、侧载、抽象层与历史迁移附录                         |
 | [docs/apk-build.md](docs/apk-build.md)                               | APK 构建、签名、AAB/16KB 等打包相关说明                       |
 | [docs/android-native-features.md](docs/android-native-features.md)       | Android 原生能力清单：预测性返回、照片选择器、16 KB、targetSdk 策略 |
 | [docs/fair-memory.md](docs/fair-memory.md)                         | ITGSA 公平运行内存机制客户端适配                            |
 | [docs/itgsa/README.md](docs/itgsa/README.md)                       | ITGSA 金标自查：认证矩阵、开放能力与证据                    |
 | [docs/native-api.md](docs/native-api.md)                             | cadroid 原生能力 API：预测性返回、悬浮窗权限、照片选择器      |
+| [docs/ui-entry-lifecycle.md](docs/ui-entry-lifecycle.md)             | 启动入口、权限页、初始化页与悬浮/页面模式行为规范             |
 
 
