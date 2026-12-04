@@ -1,9 +1,13 @@
-# ITGSA 开放能力接入
+# ITGSA 金标能力与开放能力接入
 
-> 只记录“开放能力”本身，不代替认证标准自查。
+> 只记录能力接入本身，不代替认证标准自查。
 > 标准条款见 [compliance-matrix.md](compliance-matrix.md)。
+>
+> 注意：**公平运行内存既是金标标准的「内存管理技术要求」，也是金标系统能力**。
+> 它不能只当普通开放能力处理；实现与证据见 [../fair-memory.md](../fair-memory.md)，
+> 标准条款见 [compliance-matrix.md](compliance-matrix.md) 第 11 节。
 
-## 1. 公平运行内存
+## 1. 公平运行内存（标准能力）
 
 状态：✅ 已接入
 

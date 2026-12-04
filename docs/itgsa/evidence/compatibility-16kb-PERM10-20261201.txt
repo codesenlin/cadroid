@@ -56,3 +56,21 @@ Conclusion:
 Note:
   This is a static check on an Android 14 (4KB) device, not a runtime
   test on a 16KB-page device.
+
+
+ZIP entry offsets (zipalign -c -v -P 16 4):
+  lib/arm64-v8a/libCHelperAndroid.so   2719744  (0x298000)
+  lib/arm64-v8a/libquickjs.so          4128768  (0x3f0000)
+  lib/arm64-v8a/libturingad.so         5128192  (0x4e4000)
+  lib/armeabi-v7a/libCHelperAndroid.so 5439488  (0x530000)
+  lib/armeabi-v7a/libquickjs.so        6356992  (0x610000)
+  lib/armeabi-v7a/libturingad.so       7094272  (0x6c4000)
+  lib/armeabi/libturingad.so           7323648  (0x6fc000)
+  lib/riscv64/libCHelperAndroid.so     7553024  (0x734000)
+  lib/x86/libCHelperAndroid.so         9863168  (0x968000)
+  lib/x86/libquickjs.so                11386880 (0xadc000)
+  lib/x86_64/libCHelperAndroid.so      12369920 (0xbcc000)
+  lib/x86_64/libquickjs.so             13828096 (0xd30000)
+
+All offsets are 16KB aligned.
+See 16kb-zipalign-PERM10-20261202.png.

@@ -3,7 +3,7 @@
 > 状态：自查基线，不是联盟认证结论
 > 适用版本：1.2.20 (20769)
 > 基线：compileSdk 37 / targetSdk 37 / minSdk 21
-> 更新时间：2026-12-01
+> 更新时间：2026-12-02
 
 ## 1. 这份文档是什么
 
@@ -12,9 +12,11 @@
 ```text
 金标认证标准 2.0
   兼容性 / 性能 / 功耗 / 稳定性 / 安全 / 个人信息保护 / 权限 / 大屏 / UX
+  公平内存（内存管理技术要求）
 
-开放能力接入
-  公平内存 / 安全粘贴 / 预测性返回 / 4D 震感 / 碰一碰 / 一镜到底
+金标能力 / 开放能力接入
+  公平内存（标准能力，同时受内存管理条款约束）
+  安全粘贴 / 预测性返回 / 4D 震感 / 碰一碰 / 一镜到底
 ```
 
 本目录把两者分开：
@@ -37,7 +39,7 @@ docs/itgsa/
 | 稳定性 | 🟡 待测 | 缺少 UI 遍历与压力测试记录 |
 | 安全 | 🟡 部分 | GameBridge 白名单、敏感 URI 确认、错误日志私有化已完成；明文 HTTP 等仍在，见 [compatibility-security-audit.md](compatibility-security-audit.md) |
 | 个人信息保护 | 🟡 部分 | 隐私政策、首次同意、开关、恢复默认已有；全新安装未同意路径已验证，SDK 网络请求未抓包 |
-| 权限 | 🟡 部分 | 已清理 READ_CLIPBOARD；高风险权限与逐项授权证据待补，见 [permissions-audit.md](permissions-audit.md) |
+| 权限 | 🟡 部分 | 已清理 READ_CLIPBOARD；READ_PHONE_STATE / REQUEST_INSTALL_PACKAGES 由 AAR 合并、CA 只建议；逐项授权证据待补，见 [permissions-audit.md](permissions-audit.md) |
 | 大屏 | 🟡 部分 | 基础适配完成，缺平板/折叠/分屏真机回归 |
 | UX | 🟡 部分 | 直板机 L3 部分通过；L2/折叠/外设未测，见 [ux-evaluation.md](ux-evaluation.md) |
 | 16KB Page Size | ✅ 静态通过 | zipalign 与所有打包/GDT 插件库 LOAD 对齐 0x4000；待 16KB 真机运行 |
