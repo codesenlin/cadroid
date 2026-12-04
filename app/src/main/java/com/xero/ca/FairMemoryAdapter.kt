@@ -110,7 +110,7 @@ object FairMemoryAdapter {
     private fun handleNotification(intent: Intent, kill: Boolean) {
         try {
             val data = intent.extras ?: return
-            val common = data.getBundle("common") ?: return
+            val common = data.getBundle("common") ?: debugCommon(data) ?: return
             val notifyType = common.getInt("notifyType")
             val notifyId = common.getInt("notifyId")
             val reason = common.getString("reason").orEmpty()
@@ -128,19 +128,40 @@ object FairMemoryAdapter {
                     "pss=$pss/$pssLimit heap=$heapSize/$heapCapacity kill=$kill"
             )
 
-            if (kill) {
-                // 当前没有可持久化的页面现场；保留回调，确保系统收到成功结果。
-                Log.w(TAG, "Fair memory kill notice received; no persisted scene to save")
-            } else {
-                // 预警：尽量回收本进程可立即释放的资源。
-                releaseTransientMemory()
+            // 真正把 TRIM/KILL 交给 XApplication 注册的 listener；
+            // 之前只注册 receiver 没调用 listener，CA 的 onFairMemory 永远收不到。
+            val message = try {
+                if (kill) {
+                    listener?.onKillMemory() ?: "no scene to save"
+                } else {
+                    listener?.onTrimMemory() ?: run {
+                        releaseTransientMemory()
+                        "trimmed"
+                    }
+                }
+            } catch (t: Throwable) {
+                Log.w(TAG, "Fair memory listener failed", t)
+                if (kill) "save failed" else "trim failed"
             }
 
+            Log.d(TAG, "Fair memory handled: $message")
             if (callback != null) {
-                reply(callback, notifyType, notifyId, RESULT_OK, if (kill) "no scene to save" else "trimmed")
+                reply(callback, notifyType, notifyId, RESULT_OK, message)
             }
         } catch (t: Throwable) {
             Log.e(TAG, "Fair memory notification failed", t)
+        }
+    }
+
+    /** 仅调试包：允许 adb 发扁平 extras 触发链路；正式包不认。 */
+    private fun debugCommon(data: Bundle): Bundle? {
+        if (!BuildConfig.DEBUG) return null
+        if (!data.containsKey("notifyType") && !data.containsKey("notifyId")) return null
+        return Bundle().apply {
+            putInt("notifyType", data.getInt("notifyType", 0))
+            putInt("notifyId", data.getInt("notifyId", 0))
+            putString("action", data.getString("action"))
+            putString("reason", data.getString("reason"))
         }
     }
 

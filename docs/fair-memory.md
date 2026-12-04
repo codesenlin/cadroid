@@ -1,6 +1,7 @@
 # 公平运行内存机制适配
 
 cadroid 已接入 ITGSA 金标联盟的「公平运行内存机制」客户端广播。
+这既是金标认证标准中的**内存管理要求**，也是金标系统能力；不是可选的普通开放能力。
 
 ## 系统广播
 
@@ -61,3 +62,39 @@ KILL → CA.trySave()
 
 如果脚本还没准备好，或脚本线程在 1.5 秒内没有处理完，仍会向系统回传
 `trimmed` / `timeout` / `no script`，不会让系统等待超时。
+
+
+## 回调链路
+
+```text
+itgsa.intent.action.TRIM / KILL
+  → FairMemoryAdapter.handleNotification
+  → XApplication.Listener
+  → ScriptInterface.onFairMemory
+  → CA bridge onFairMemory
+```
+
+2026-12-02 修正：此前 `FairMemoryAdapter` 只注册 receiver，没有调用 listener，
+CA 侧回调实际不会触发；现在已接回。
+
+
+## 本机验证（OPPO PERM10）
+
+```bash
+adb shell am broadcast -a itgsa.intent.action.TRIM -p com.xero.ca.debug \
+  --ei notifyType 1000 --ei notifyId 1 --es action TRIM --es reason test
+adb shell am broadcast -a itgsa.intent.action.KILL -p com.xero.ca.debug \
+  --ei notifyType 1000 --ei notifyId 2 --es action KILL --es reason test
+```
+
+2026-12-02 实测：
+
+```text
+D/FairMemory: Fair memory broadcast: itgsa.intent.action.TRIM
+D/FairMemory: Fair memory handled: trimmed
+D/FairMemory: Fair memory broadcast: itgsa.intent.action.KILL
+D/FairMemory: Fair memory handled: saved
+```
+
+`adb` 广播不能携带系统那个 Binder callback，3 秒回传仍需要 OEM 系统服务复测。
+证据：`docs/itgsa/evidence/fair-memory-PERM10-20261202.txt`
