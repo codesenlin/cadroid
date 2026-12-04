@@ -6,6 +6,8 @@ import android.os.SystemClock
 import android.util.Log
 import com.xero.ca.script.engine.JsContext
 import com.xero.ca.script.engine.JsEngine
+import com.xero.ca.script.engine.JsEngineFactory
+import com.xero.ca.script.engine.RhinoEngineFactory
 import com.xero.ca.script.engine.JsScope
 import com.xero.ca.script.engine.JsScript
 import com.xero.ca.script.engine.RhinoEngine
@@ -23,11 +25,12 @@ import java.lang.ref.WeakReference
  *
  * 主引擎固定 Rhino（反射/UI 密集逻辑最快）；引擎细节收在 [JsEngine] /
  * [RhinoEngine] 里。QuickJS 不再是主引擎，只由 [QuickJsWorker] 承担纯计算
- * 侧载加速（JSON 进出）。迁移经过见 docs/migration-kotlin-quickjs.md。
+ * 侧载加速（JSON 进出）。迁移经过见 docs/js-engine.md。
  */
 class ScriptManager private constructor() {
 
-    private var engine: JsEngine = RhinoEngine()
+    private var engineFactory: JsEngineFactory = RhinoEngineFactory
+    private var engine: JsEngine = engineFactory.create()
     private var cx: JsContext? = null
     private var scope: JsScope? = null
     private var handler: Handler? = null
@@ -50,7 +53,7 @@ class ScriptManager private constructor() {
         bindContext = ctx
         sourceName = srcName
         // 主引擎只有 Rhino（反射/UI 密集逻辑最快）；纯 JS 计算走 QuickJsWorker 侧载。
-        engine = RhinoEngine()
+        engine = engineFactory.create()
         // 先创建 ScriptInterface：启动页 onSplashActivityCreate 会检查它是否存在，
         // 晚于启动页创建的话 SplashActivity 会直接 finish，广告回调也就不会触发 startScript。
         scriptInterface = initScriptInterface()
@@ -108,6 +111,13 @@ class ScriptManager private constructor() {
 
     /** 当前使用的脚本引擎（E3 双引擎切换时从这里换）。 */
     fun getEngine(): JsEngine = engine
+
+    /** 仅供测试或未来后端切换；必须在 prepareScript 前调用。 */
+    fun setEngineFactory(factory: JsEngineFactory) {
+        if (running) throw IllegalStateException("脚本已启动，不能更换引擎工厂")
+        engineFactory = factory
+        engine = factory.create()
+    }
 
     fun getContext(): JsContext? = cx
 
@@ -188,6 +198,16 @@ class ScriptManager private constructor() {
 
     /** 把 Java 对象包装成脚本可直接调用的值（引擎相关，交给 [engine]）。 */
     fun wrapAsScriptable(obj: Any?, scope: Any?): Any? = engine.wrapAsScriptable(obj, scope)
+
+    /** 调用脚本函数值；由 ScriptInterface 的 SecurePaste 等桥接使用。 */
+    fun callScriptCallback(fn: Any?, args: Array<Any?>): Any? =
+        engine.callCallback(fn, args)
+
+    /** 脚本世界的 undefined；引擎无关入口。 */
+    fun getUndefined(): Any? {
+        val c = cx ?: return null
+        return engine.undefined(c, scope)
+    }
 
     private var lastInitError: Throwable? = null
 

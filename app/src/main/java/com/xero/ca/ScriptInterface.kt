@@ -30,10 +30,6 @@ import java.net.URISyntaxException
 import java.util.concurrent.CountDownLatch
 import java.util.concurrent.TimeUnit
 
-import org.mozilla.javascript.Context as RhinoContext
-import org.mozilla.javascript.Function
-import org.mozilla.javascript.ScriptableObject
-
 /**
  * 暴露给核心脚本的 Java 接口对象。
  *
@@ -255,25 +251,22 @@ class ScriptInterface(manager: ScriptManager) {
     // ---------- QuickJS 侧载加速 worker（Rhino 主引擎调用，纯 JS 计算） ----------
 
     /** 壳侧统一判断 QuickJS worker 能力；JS 只读取这个结果。 */
-    fun quickWorkerAvailable(): Boolean = com.xero.ca.script.engine.QuickJsWorker.isAvailable()
+    fun quickWorkerAvailable(): Boolean = com.xero.ca.script.engine.SidecarEngines.get().isAvailable()
 
     /** 在 QuickJS worker 注册一个纯 JS 函数（source: "function name(args){...}"）。 */
     fun quickWorkerRegister(source: String): Boolean {
         // 从 "function name(" 里提取函数名
         val name = Regex("function\\s+([A-Za-z0-9_$]+)\\s*\\(").find(source)?.groupValues?.get(1) ?: return false
         // 多行函数源要转义换行，否则 eval("...") 里的字符串字面量直接断行
-        val escaped = source.replace("\\", "\\\\").replace("\"", "\\\"")
-            .replace("\n", "\\n").replace("\r", "")
-        com.xero.ca.script.engine.QuickJsWorker.eval("eval(\"$escaped\"); true") ?: return false
-        return com.xero.ca.script.engine.QuickJsWorker.eval("typeof $name === 'function'") == "true"
+          return com.xero.ca.script.engine.SidecarEngines.get().register(name, source)
     }
 
     /** 调用 worker 里的函数，argsJson 是 JSON 数组，返回 JSON 字符串。 */
     fun quickWorkerCall(name: String, argsJson: String): String? =
-        com.xero.ca.script.engine.QuickJsWorker.call(name, argsJson)
+        com.xero.ca.script.engine.SidecarEngines.get().call(name, argsJson)
 
     /** 直接执行 JS（调试/基准用），返回结果字符串。 */
-    fun quickWorkerEval(code: String): String? = com.xero.ca.script.engine.QuickJsWorker.eval(code)
+    fun quickWorkerEval(code: String): String? = com.xero.ca.script.engine.SidecarEngines.get().eval(code)
 
     /**
      * 把一个 JSON 值缓存到 worker 的全局变量里（只传一次，后续调用复用）。
@@ -283,7 +276,7 @@ class ScriptInterface(manager: ScriptManager) {
         val safe = name.filter { it.isLetterOrDigit() || it == '_' }
         if (safe.isEmpty()) return false
         val escaped = json.replace("\\", "\\\\").replace("\"", "\\\"").replace("\n", "\\n").replace("\r", "")
-        val result = com.xero.ca.script.engine.QuickJsWorker.eval(
+        val result = com.xero.ca.script.engine.SidecarEngines.get().eval(
             "globalThis.$safe = JSON.parse(\"$escaped\"); true"
         )
         if (result != "true") {
@@ -604,21 +597,11 @@ class ScriptInterface(manager: ScriptManager) {
 
         /** 返回系统安全粘贴控件；系统不支持时返回 null。 */
         @JvmStatic
-        fun newSecurePasteView(callback: Function?): android.view.View? {
+        fun newSecurePasteView(callback: Any?): android.view.View? {
             val context = getInstance()?.mContext ?: return null
             return SecurePaste.create(context) { text ->
                 try {
-                    val cx = RhinoContext.enter()
-                    try {
-                        callback?.call(
-                            cx,
-                            ScriptableObject.getTopLevelScope(callback),
-                            callback,
-                            arrayOf<Any>(text)
-                        )
-                    } finally {
-                        RhinoContext.exit()
-                    }
+                    ScriptManager.getInstance().callScriptCallback(callback, arrayOf<Any?>(text))
                 } catch (t: Throwable) {
                     Log.w("SecurePaste", "callback failed", t)
                 }

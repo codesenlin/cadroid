@@ -10,6 +10,16 @@ import java.io.File
  * 这层抽象保留，方便以后需要时再接新的主引擎实现。
  */
 
+/** 引擎工厂：ScriptManager 通过它创建实现，方便测试/切换后端。 */
+fun interface JsEngineFactory {
+    fun create(): JsEngine
+}
+
+/** 当前唯一的生产引擎。 */
+object RhinoEngineFactory : JsEngineFactory {
+    override fun create(): JsEngine = RhinoEngine()
+}
+
 /** 进入线程后的引擎上下文（Rhino 的 Context）。 */
 class JsContext(internal val impl: Any?)
 
@@ -21,7 +31,7 @@ class JsScope(internal val impl: Any?) {
     }
 }
 
-/** 编译后的脚本（Rhino 的 Script，可序列化到磁盘做缓存）。 */
+/** 编译后的脚本；是否可缓存、缓存格式由引擎实现决定。 */
 class JsScript(internal val impl: Any?)
 
 /**
@@ -66,6 +76,15 @@ interface JsEngine {
 
     /** 调用全局函数；不存在或不是函数时返回 null。 */
     fun callFunction(context: JsContext, scope: Any?, name: String, args: Array<Any?>): Any?
+
+    /** 调用脚本里的函数值（回调、SecurePaste 等）。 */
+    fun call(context: JsContext, scope: Any?, fn: Any?, thisObj: Any?, args: Array<Any?>): Any?
+
+    /** 在当前线程临时进入引擎上下文并调用函数；用于 UI 线程回调。 */
+    fun callCallback(fn: Any?, args: Array<Any?>): Any?
+
+    /** 脚本世界的 undefined。 */
+    fun undefined(context: JsContext, scope: Any?): Any?
 
     /** 把 Java 对象包装成脚本可直接调用的值。 */
     fun wrapAsScriptable(obj: Any?, scope: Any?): Any?

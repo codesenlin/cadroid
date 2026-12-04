@@ -141,7 +141,8 @@ object QuickJsWorker {
     /** 注册一个纯 JS 函数（source 形如 "function name(a,b){...}"）。 */
     fun register(name: String, source: String): Boolean {
         val escaped = source.replace("\\", "\\\\").replace("\"", "\\\"")
-        return eval("(function(){ $source ; return typeof $name })()") != null
+            .replace("\n", "\\n").replace("\r", "")
+        return eval("eval(\"$escaped\"); typeof $name === 'function'") == "true"
     }
 
     /** 调用已注册函数；args 为 JSON 数组，返回 JSON 字符串。 */

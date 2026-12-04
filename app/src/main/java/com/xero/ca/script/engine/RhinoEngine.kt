@@ -12,6 +12,7 @@ import org.mozilla.javascript.RhinoException
 import org.mozilla.javascript.Script
 import org.mozilla.javascript.ScriptRuntime
 import org.mozilla.javascript.Scriptable
+import org.mozilla.javascript.ScriptableObject
 import org.mozilla.javascript.StackStyle
 import org.mozilla.javascript.lc.type.TypeInfoFactory
 import java.io.File
@@ -125,6 +126,45 @@ class RhinoEngine : JsEngine {
             obj,
             TypeInfoFactory.GLOBAL.create(Scriptable::class.java)
         )
+
+    override fun call(
+        context: JsContext,
+        scope: Any?,
+        fn: Any?,
+        thisObj: Any?,
+        args: Array<Any?>,
+    ): Any? {
+        val cx = context.impl as Context
+        val s = asScriptable(scope) ?: return null
+        val f = fn as? Function ?: return null
+        return try {
+            val thisArg = (thisObj ?: f) as? Scriptable ?: s
+            f.call(cx, s, thisArg, args)
+        } catch (ex: Exception) {
+            null
+        }
+    }
+
+    override fun callCallback(fn: Any?, args: Array<Any?>): Any? {
+        val f = fn as? Function ?: return null
+        val cx = RhinoAndroidHelper().enterContext()
+        return try {
+            val scope = ScriptableObject.getTopLevelScope(f) ?: return null
+            f.call(cx, scope, f as Scriptable, args)
+        } catch (ex: Exception) {
+            null
+        } finally {
+            Context.exit()
+        }
+    }
+
+    override fun undefined(context: JsContext, scope: Any?): Any? {
+        val cx = context.impl as Context
+        val s = asScriptable(scope) ?: return null
+        return cx.wrapFactory.wrapAsJavaObject(
+            cx, s, Context.getUndefinedValue(), null as Class<*>?
+        )
+    }
 
     override fun readICode(iCode: ByteArray, hash: ByteArray?): JsScript? {
         val script = ScriptFileStream.readICode(iCode, hash) as? Script ?: return null
