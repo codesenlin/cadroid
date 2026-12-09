@@ -19,6 +19,7 @@ import java.io.InputStream
 import java.io.InputStreamReader
 import java.io.Reader
 import java.lang.ref.WeakReference
+import org.json.JSONObject
 
 /**
  * 脚本引擎的管理者：负责加载/编译脚本、在独立线程里跑事件循环。
@@ -40,6 +41,7 @@ class ScriptManager private constructor() {
     private var debugFile: String? = null
     private var cacheDir: String? = null
     private var hotfix: Hotfix? = null
+    private var scriptManifest: ScriptManifest? = null
 
     @Volatile
     private var running = false
@@ -52,6 +54,7 @@ class ScriptManager private constructor() {
         running = true
         bindContext = ctx
         sourceName = srcName
+        scriptManifest = loadManifest(ctx)
         // 主引擎只有 Rhino（反射/UI 密集逻辑最快）；纯 JS 计算走 QuickJsWorker 侧载。
         engine = engineFactory.create()
         // 先创建 ScriptInterface：启动页 onSplashActivityCreate 会检查它是否存在，
@@ -161,11 +164,45 @@ class ScriptManager private constructor() {
                 Log.e("Script", "Loading hotfix failed", e)
             }
         }
-        return InputStreamReader(ScriptFileStream.fromAsset(bindContext!!, "script.cjs"))
+        val manifest = scriptManifest
+        val coreAsset = manifest?.core ?: "script.cjs"
+        return InputStreamReader(ScriptFileStream.fromAsset(bindContext!!, coreAsset))
+    }
+
+    private fun loadManifest(ctx: android.content.Context): ScriptManifest? {
+        return try {
+            val json = ctx.assets.open("script.manifest.json").bufferedReader().use { it.readText() }
+            val obj = JSONObject(json)
+            val core = obj.optString("core", "script.cjs")
+            val stdlib = obj.optString("stdlib", "").ifEmpty { null }
+            val lazyArray = obj.optJSONArray("lazy")
+            val lazy = ArrayList<String>()
+            if (lazyArray != null) {
+                for (i in 0 until lazyArray.length()) lazy.add(lazyArray.optString(i))
+            }
+            Log.i("Script", "script manifest core=$core lazy=$lazy")
+            ScriptManifest(core, stdlib, lazy)
+        } catch (t: Throwable) {
+            null
+        }
+    }
+
+    private fun loadSharedStdlib(asset: String) {
+        val managerContext = bindContext ?: return
+        val source = managerContext.assets.open(asset).bufferedReader().use { it.readText() }
+        // Kotlin stdlib 的 UMD 在 CommonJS 分支才导出 $_$；用 fake module/exports 包一层。
+        val wrapper = "(function(){var module={exports:{}};var exports=module.exports;" +
+                source +
+                ";var g=(typeof MapScript!=='undefined'?MapScript.global:globalThis);" +
+                "g['kotlin-kotlin-stdlib']=module.exports;})()"
+        val script = engine.compile(cx!!, wrapper, asset, null)
+        engine.execute(cx!!, script, scope)
+        Log.i("Script", "shared stdlib loaded: $asset")
     }
 
     @Throws(IOException::class)
     private fun getCompiledScript(): JsScript {
+        scriptManifest?.stdlib?.let { loadSharedStdlib(it) }
         val source = getScriptReader().use { it.readText() }
         val cache = cacheDir
         val cacheFile = if (cache != null && debugFile != null) File(cache, "script.obj") else null
@@ -207,6 +244,34 @@ class ScriptManager private constructor() {
     fun getUndefined(): Any? {
         val c = cx ?: return null
         return engine.undefined(c, scope)
+    }
+
+    @Volatile
+    private var lazyLoaded = false
+
+    /** JS 侧 installAll + G.initialize 完成后调用；此时才能安全加载 lazy chunk。 */
+    @Synchronized
+    fun onModulesReady() {
+        if (lazyLoaded) return
+        lazyLoaded = true
+        val manifest = scriptManifest ?: return
+        manifest.lazy.forEach { asset ->
+            try {
+                executeAdditionalScript(asset)
+                Log.i("Script", "lazy chunk loaded: $asset")
+            } catch (t: Throwable) {
+                Log.w("Script", "lazy chunk failed: $asset", t)
+            }
+        }
+    }
+
+    /** 在主脚本之后执行额外的 JS asset，复用当前 Engine / Context / Scope。 */
+    fun executeAdditionalScript(assetName: String): Any? {
+        val context = cx ?: return null
+        val managerContext = bindContext ?: return null
+        val source = managerContext.assets.open(assetName).bufferedReader().use { it.readText() }
+        val script = engine.compile(context, source, assetName, null)
+        return engine.execute(context, script, scope)
     }
 
     private var lastInitError: Throwable? = null
@@ -313,6 +378,8 @@ class ScriptManager private constructor() {
         fun getInputStream(): InputStream =
             ScriptFileStream.fromFile(bindContext!!, coreFile, signFile, verifyKeys, versionCode)
     }
+
+    private data class ScriptManifest(val core: String, val stdlib: String?, val lazy: List<String>)
 
     companion object {
         private var instance: WeakReference<ScriptManager?> = WeakReference(null)

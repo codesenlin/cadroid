@@ -6,8 +6,8 @@ plugins {
     id("com.android.application")
 }
 
-// 脚本（assets/script.cjs）是用「签名证书 DER 逐字节异或 + GZIP」加密的，
-// 所以签名用的密钥必须和 CA 侧 app/signatures/*.signature 里的证书一致。
+// 脚本（assets/script.cjs）现在以明文打包；dex 主路径下只做兜底/热更新，
+// 热更新仍由 core.sign 验签，APK 完整性由签名保证。
 // 这里统一用 app/signatures/release.keystore（alias: testkey）：
 //   debug 包  -> 由 Gradle 用它签名，配合 signatures/debug.signature
 //   release 包 -> 保持未签名（app-release-unsigned.apk），由 CA 的

@@ -371,6 +371,11 @@ class ScriptInterface(manager: ScriptManager) {
 
     fun getOfflineReason(): String? = mOfflineReason
 
+    /** JS 在主模块安装完成后调用；由 ScriptManager 加载 manifest lazy chunk。 */
+    fun onModulesReady() {
+        mManager.onModulesReady()
+    }
+
     fun onScriptReady() {
         AdProvider.getInstance().runAfterComplete(mCallbackProxy)
     }

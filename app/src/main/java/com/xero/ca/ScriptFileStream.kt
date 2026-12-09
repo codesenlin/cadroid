@@ -51,6 +51,8 @@ class ScriptFileStream private constructor(key: ByteArray?, stream: InputStream?
     constructor(cx: Context, stream: InputStream?) : this(getKeyCandidates(cx)[0], stream)
 
     companion object {
+          private val PLAIN_HEADER = "//CA-PLAIN-1\n".toByteArray()
+
         /**
          * 逐个候选密钥尝试解密，第一个能通过 GZIP 头校验的即为正确密钥。
          *
@@ -65,7 +67,7 @@ class ScriptFileStream private constructor(key: ByteArray?, stream: InputStream?
         @JvmStatic
         @Throws(IOException::class)
         fun fromAsset(cx: Context, fileName: String): InputStream =
-            openWithKeyRotation(cx) { cx.assets.open(fileName) }
+            openAdaptive(cx) { cx.assets.open(fileName) }
 
         @JvmStatic
         @Throws(IOException::class)
@@ -77,10 +79,32 @@ class ScriptFileStream private constructor(key: ByteArray?, stream: InputStream?
             versionCode: Int,
         ): InputStream {
             verifyFile(sourceFile, signFile, verifyKeys, versionCode)
-            return openWithKeyRotation(cx) { FileInputStream(sourceFile) }
+            return openAdaptive(cx) { FileInputStream(sourceFile) }
         }
 
-        @Throws(IOException::class)
+          @Throws(IOException::class)
+          private fun openAdaptive(cx: Context, factory: StreamFactory): InputStream {
+              val plain = factory.open()
+              try {
+                  val head = ByteArray(PLAIN_HEADER.size)
+                  var read = 0
+                  while (read < head.size) {
+                      val n = plain.read(head, read, head.size - read)
+                      if (n < 0) break
+                      read += n
+                  }
+                  if (read == head.size && head.contentEquals(PLAIN_HEADER)) {
+                      return factory.open()
+                  }
+              } finally {
+                  try {
+                      plain.close()
+                  } catch (ignored: IOException) {
+                  }
+              }
+              return openWithKeyRotation(cx, factory)
+          }
+
         private fun openWithKeyRotation(cx: Context, factory: StreamFactory): InputStream {
             var last: IOException? = null
             for (key in getKeyCandidates(cx)) {
