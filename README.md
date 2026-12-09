@@ -77,10 +77,40 @@ foojay-resolver，缺了会自动下载（Android Studio 用的是它自带的 J
 
 `app/signatures/`、`app/libs/`、`assets/script.cjs` 都不入库，缺了也能编译。
 
-## 本地依赖（可选）
+## 依赖分类
 
-工程**不依赖任何本地文件即可构建**：缺少的统计/广告 SDK 与扩展会被自动跳过，对应功能关闭。
-下面这些本地组件需要自己准备，放进 `app/libs/`（该目录不入库）。
+工程依赖按三类管理：
+
+### 1. 在线依赖
+
+Maven / androidx / Rhino / QuickJS 等版本集中在：
+
+```text
+gradle/libs.versions.toml
+```
+
+由 Gradle 正常解析，不需要本地文件。
+
+### 2. CA AAR（可选）
+
+CA 仓库执行 `npm run build` 后，把 AAR 复制到：
+
+```text
+app/libs/CA.aar
+```
+
+也可以显式指定：
+
+```bash
+./gradlew ... -Pca.aar=/path/to/CA.aar
+```
+
+找不到时只输出 **warning**，跳过 CA 依赖，不影响编译。
+
+### 3. 其他本地依赖（可选）
+
+`app/libs/` 下的统计/广告/加速/扩展包。缺任何一个时输出 **提示**，跳过对应功能，不影响编译。
+下面这些组件需要自己准备，放进 `app/libs/`（该目录不入库）。
 
 ### TalkingData（统计）
 

@@ -24,17 +24,44 @@ val caPasswordFile = file("signatures/release.password")
 //  - 默认看本地 aar 在不在
 //  - 也可以用 -Pca.withGdt=false 强制关掉（不装广告 SDK，APK 从 4.13 MB 降到 1.42 MB，
 //    且不再依赖只有 arm 版本的 libturingad.so —— 所有架构都能跑）
+// ===== 依赖分类 =====
+// 1. 在线依赖：Maven / androidx / Rhino 等，见 dependencies 里的 online 段。
+// 2. CA AAR：可选；不存在时只警告，不影响编译。
+// 3. 其他本地依赖：libs/ 下的广告/统计/加速/扩展包；不存在时输出提示，不影响编译。
+
+fun localDependency(path: String, label: String): Boolean {
+    val exists = file(path).exists()
+    if (!exists) logger.lifecycle("[deps][提示] 本地依赖未找到，已跳过：$label（$path）")
+    return exists
+}
+
+val caAarProperty = findProperty("ca.aar")?.toString()
+val caAar = if (caAarProperty != null) {
+    file(caAarProperty)
+} else {
+    listOf(file("libs/CA.aar"), file("libs/ca.aar")).firstOrNull { it.exists() }
+}
+val caAarAvailable = caAar != null && caAar.exists()
+if (!caAarAvailable) {
+    logger.warn(
+        "[deps][警告] 未找到 CA AAR；跳过 CA 依赖。" +
+            "可用 -Pca.aar=<path> 指定，或把 AAR 放到 app/libs/CA.aar。"
+    )
+}
+
 val gdtRequested = (findProperty("ca.withGdt") ?: "true").toString() != "false"
-val gdtAvailable = gdtRequested && file("libs/GDTActionSDK.min.1.9.8.aar").exists()
-val tdAvailable = file("libs/SaaS_TalkingDataSDK_Android_V5.0.40.jar").exists()
-// 加速库：在 CA 仓库执行 npm run caaccel 产出 build/caaccel.jar，复制到 libs/。缺失时只是不启用 Java 加速，
-// JS 侧的 Accel.available() 会自动回退到等价实现，所以是可选项。
-val caaccelAvailable = file("libs/caaccel.jar").exists()
-// PEWS-API 是普通 jar；依赖不会自动传递，需要按文档手动补。
-// 缺失时用 src/stub/pews 的空实现，BuildConfig.PEWS_ENABLED=false。
-val pewsAvailable = file("libs/pews-api.jar").exists()
-// CHelper 是可选本地 AAR：CA 构建后放到 libs/chelper-core.aar。
-val chelperAvailable = file("libs/chelper-core.aar").exists()
+val gdtActionAar = file("libs/GDTActionSDK.min.1.9.8.aar")
+val gdtAvailable = gdtRequested && gdtActionAar.exists()
+if (gdtRequested && !gdtAvailable) {
+    logger.lifecycle("[deps][提示] 本地依赖未找到，已跳过：优量汇转化 SDK（libs/GDTActionSDK.min.1.9.8.aar）")
+} else if (!gdtRequested) {
+    logger.lifecycle("[deps][提示] 已按 -Pca.withGdt=false 关闭优量汇")
+}
+val tdAvailable = localDependency("libs/SaaS_TalkingDataSDK_Android_V5.0.40.jar", "TalkingData SDK")
+val caaccelAvailable = localDependency("libs/caaccel.jar", "CAAccel 加速库")
+val pewsAvailable = localDependency("libs/pews-api.jar", "PEWS-API")
+val chelperAvailable = localDependency("libs/chelper-core.aar", "CHelper")
+val securityPasteAvailable = localDependency("libs/SecurityPasteView.aar", "ITGSA 安全粘贴控件")
 
 // 版本号以 app/version.json 为唯一来源；README 的动态徽标也读这个文件。
 val appVersion = JsonSlurper().parse(file("version.json")) as Map<*, *>
@@ -156,38 +183,10 @@ android {
 
 
 dependencies {
+    // ===== 1. 在线依赖 =====
     coreLibraryDesugaring(libs.desugar.jdk.libs)
-    testImplementation("junit:junit:4.13.2")
+    testImplementation(libs.junit)
 
-    // 本地依赖不入库（见 app/libs/.gitignore）；缺失时用 src/stub 下的空实现编译（见 sourceSets）
-    if (tdAvailable) {
-        implementation(files("libs/SaaS_TalkingDataSDK_Android_V5.0.40.jar"))
-    }
-
-    if (gdtAvailable) {
-        // 广告 SDK 与转化 SDK 配套：有 aar 就两个都加载，没有就两个都不加载
-        implementation(files("libs/GDTActionSDK.min.1.9.8.aar"))
-        implementation(libs.gdt.union)
-    }
-
-    // 命令助手高性能加速库（源码在 CA 仓库的 caaccel/，用 npm run caaccel 构建）
-    // 可选：jar 不在时不引入，Rhino 里 Packages 解析失败，JS 侧自动走回退实现
-    if (caaccelAvailable) {
-        implementation(files("libs/caaccel.jar"))
-    }
-
-    if (pewsAvailable) {
-        implementation(files("libs/pews-api.jar"))
-        implementation(libs.gson)
-    }
-
-    if (chelperAvailable) {
-        implementation(files("libs/chelper-core.aar"))
-    }
-    // ITGSA 安全粘贴控件（可选）：有 aar 就接入，仅 Android 16+ 厂商系统可用
-    if (file("libs/SecurityPasteView.aar").exists()) {
-        implementation(files("libs/SecurityPasteView.aar"))
-    }
     implementation(libs.androidx.activity.ktx)
     implementation(libs.androidx.annotation)
     // SharedPreferences.edit { } 等 KTX 扩展（Preference.kt 用到）
@@ -198,15 +197,41 @@ dependencies {
     implementation(libs.java.websocket)
     // QuickJS 侧载加速 worker 的引擎绑定（16KB page 对齐的 .so，Apache-2.0）
     implementation(libs.quickjs.kt.android)
-    // Rhino 1.9.x 的优化器依赖 jdk.dynalink（JDK 专属模块），Android 上跑不了，
-    // 这也是官方的 rhino-runtime 停在 1.7.15.1 的原因
-    // 1.8+ 起 rhino-runtime 停更，只能换完整版 rhino
+    // Rhino 1.9.x 的优化器依赖 jdk.dynalink（JDK 专属模块），Android 上跑不了
     implementation(libs.rhino)
     implementation(libs.rhino.engine)
     implementation(libs.rhino.kotlin)
     // E4X（XML 字面量）支持：1.8 起从核心拆成独立模块，老脚本可能用到
     implementation(libs.rhino.xml)
     implementation(libs.zip4j)
+
+    // ===== 2. CA AAR（可选；缺失只警告） =====
+    if (caAarAvailable) {
+        implementation(files(caAar))
+    }
+
+    // ===== 3. 其他本地依赖（可选；缺失输出提示） =====
+    if (tdAvailable) {
+        implementation(files("libs/SaaS_TalkingDataSDK_Android_V5.0.40.jar"))
+    }
+    if (gdtAvailable) {
+        // 广告 SDK 与转化 SDK 配套：有 aar 就两个都加载，没有就两个都不加载
+        implementation(files("libs/GDTActionSDK.min.1.9.8.aar"))
+        implementation(libs.gdt.union)
+    }
+    if (caaccelAvailable) {
+        implementation(files("libs/caaccel.jar"))
+    }
+    if (pewsAvailable) {
+        implementation(files("libs/pews-api.jar"))
+        implementation(libs.gson)
+    }
+    if (chelperAvailable) {
+        implementation(files("libs/chelper-core.aar"))
+    }
+    if (securityPasteAvailable) {
+        implementation(files("libs/SecurityPasteView.aar"))
+    }
 }
 
 // 密钥/账号配置：三份候选文件（本机/默认/模板）逐条合并，逻辑在下方

@@ -4,13 +4,15 @@ agp = "9.5.3"
 kotlin = "2.4.21"
 
 # 运行时依赖
+desugar-jdk-libs = "2.1.5"
+junit = "4.13.2"
+
 androidx-activity-ktx = "1.10.1"
 androidx-annotation = "1.11.0"
 # 1.19.x 要求 minSdk 23；App 仍保持 minSdk 21，暂留 1.17.0
 androidx-core-ktx = "1.17.0"
 androidx-splashscreen = "1.0.1"
 dalvik-dx = "16.0.1"
-desugar-jdk-libs = "2.1.5"
 gdt-union = "4.712.1582"
 gson = "2.15.0"
 java-websocket = "1.6.0"
@@ -28,12 +30,13 @@ jdom2 = "2.0.6.1"
 [libraries]
 android-gradle-plugin = { module = "com.android.tools.build:gradle", version.ref = "agp" }
 kotlin-gradle-plugin = { module = "org.jetbrains.kotlin:kotlin-gradle-plugin", version.ref = "kotlin" }
+desugar-jdk-libs = { module = "com.android.tools:desugar_jdk_libs", version.ref = "desugar-jdk-libs" }
+junit = { module = "junit:junit", version.ref = "junit" }
 androidx-annotation = { module = "androidx.annotation:annotation", version.ref = "androidx-annotation" }
 androidx-core-ktx = { module = "androidx.core:core-ktx", version.ref = "androidx-core-ktx" }
 androidx-splashscreen = { module = "androidx.core:core-splashscreen", version.ref = "androidx-splashscreen" }
 androidx-activity-ktx = { module = "androidx.activity:activity-ktx", version.ref = "androidx-activity-ktx" }
 dalvik-dx = { module = "com.jakewharton.android.repackaged:dalvik-dx", version.ref = "dalvik-dx" }
-desugar-jdk-libs = { module = "com.android.tools:desugar_jdk_libs", version.ref = "desugar-jdk-libs" }
 gdt-union = { module = "com.qq.e.union:union", version.ref = "gdt-union" }
 gson = { module = "com.google.code.gson:gson", version.ref = "gson" }
 guava = { module = "com.google.guava:guava", version.ref = "guava" }
