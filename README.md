@@ -55,11 +55,12 @@ node ./cabuildtools/main.js shellBuildRelease     # 正式包：额外做 dex �
   （用 `assets/` 里已有的 `script.cjs`）
 
 <details>
-<summary>为什么脚本要加密（手动做法）</summary>
+<summary>脚本打包方式</summary>
 
-`assets/script.cjs` 是「GZIP 压缩 + 用 APK 签名证书 DER 逐字节异或」后的结果，运行时由
-`ScriptFileStream` 读取当前签名证书解密。所以签名密钥必须和 `app/signatures/*.signature`
-保持一致。手动打包步骤：未压缩的脚本写入 `assets/script.cjs` → GZIP → 用签名证书 DER 异或加密。
+`assets/script.cjs` 现在是**明文 JS**，文件头是 `//CA-PLAIN-1`，不再异或、也不再 GZIP。
+APK 本身就是 ZIP，资源会由 APK 压缩；运行时 `ScriptFileStream` 直接读取。
+
+旧版异或/GZIP 热更新没有这个头，会走兼容解密路径；热更新仍由 `core.sign` 验签。
 </details>
 
 ### 2. 编译 APK
