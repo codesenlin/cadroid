@@ -14,7 +14,7 @@ desugar-jdk-libs = "2.1.5"
 gdt-union = "4.712.1582"
 gson = "2.15.0"
 java-websocket = "1.6.0"
-quickjs = "1.0.19"
+quickjs = "1.1.0"
 rhino = "1.9.2"
 zip4j = "2.11.6"
 
