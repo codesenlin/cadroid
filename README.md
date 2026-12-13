@@ -96,13 +96,13 @@ gradle/libs.versions.toml
 CA 仓库执行 `npm run build` 后，把 AAR 复制到：
 
 ```text
-app/libs/CA.aar
+app/libs/ca.aar
 ```
 
 也可以显式指定：
 
 ```bash
-./gradlew ... -Pca.aar=/path/to/CA.aar
+./gradlew ... -Pca.aar=/path/to/ca.aar
 ```
 
 找不到时只输出 **warning**，跳过 CA 依赖，不影响编译。

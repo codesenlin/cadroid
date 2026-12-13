@@ -42,6 +42,10 @@ class ScriptManager private constructor() {
     private var cacheDir: String? = null
     private var hotfix: Hotfix? = null
     private var scriptManifest: ScriptManifest? = null
+    /** CA AAR 自带的 Java 启动调度接口；为 null 时走默认 JS 启动路径。 */
+    private var aarStartup: CaAarStartupBridge? = null
+    /** 已加载的共享 stdlib asset，避免委托/回退两条路径重复求值。 */
+    private var stdlibLoadedAsset: String? = null
 
     @Volatile
     private var running = false
@@ -55,6 +59,8 @@ class ScriptManager private constructor() {
         bindContext = ctx
         sourceName = srcName
         scriptManifest = loadManifest(ctx)
+        aarStartup = null
+        stdlibLoadedAsset = null
         // 主引擎只有 Rhino（反射/UI 密集逻辑最快）；纯 JS 计算走 QuickJsWorker 侧载。
         engine = engineFactory.create()
         // 先创建 ScriptInterface：启动页 onSplashActivityCreate 会检查它是否存在，
@@ -188,6 +194,9 @@ class ScriptManager private constructor() {
     }
 
     private fun loadSharedStdlib(asset: String) {
+        // 委托路径与默认回退路径可能都会请求同一个 stdlib：重复求值会覆盖模块对象，
+        // 虽然通常无害，但白费一次编译，这里直接幂等处理。
+        if (stdlibLoadedAsset == asset) return
         val managerContext = bindContext ?: return
         val source = managerContext.assets.open(asset).bufferedReader().use { it.readText() }
         // Kotlin stdlib 的 UMD 在 CommonJS 分支才导出 $_$；用 fake module/exports 包一层。
@@ -197,6 +206,7 @@ class ScriptManager private constructor() {
                 "g['kotlin-kotlin-stdlib']=module.exports;})()"
         val script = engine.compile(cx!!, wrapper, asset, null)
         engine.execute(cx!!, script, scope)
+        stdlibLoadedAsset = asset
         Log.i("Script", "shared stdlib loaded: $asset")
     }
 
@@ -254,6 +264,18 @@ class ScriptManager private constructor() {
     fun onModulesReady() {
         if (lazyLoaded) return
         lazyLoaded = true
+        // 可选路径：CA AAR 提供 Java 调度接口时，由它按 manifest 逐个调度 lazy。
+        val bridge = aarStartup
+        if (bridge != null) {
+            try {
+                val loaded = bridge.loadLazy()
+                Log.i("Script", "CA AAR lazy 调度完成: $loaded/${scriptManifest?.lazy?.size ?: 0}")
+                return
+            } catch (t: Throwable) {
+                Log.w("Script", "CA AAR lazy 调度失败，回退默认逐块加载", t)
+            }
+        }
+        // 默认路径（保持原行为）：同步逐块执行 manifest.lazy，单块失败只告警。
         val manifest = scriptManifest ?: return
         manifest.lazy.forEach { asset ->
             try {
@@ -263,6 +285,45 @@ class ScriptManager private constructor() {
                 Log.w("Script", "lazy chunk failed: $asset", t)
             }
         }
+    }
+
+    /** 委托路径的宿主回调：stdlib / core 由接口按顺序请求，编译/执行时机仍在这里。 */
+    private val aarHostCallbacks = object : CaAarStartupBridge.HostCallbacks {
+        override fun executeAsset(asset: String) = executeStartupAsset(asset)
+
+        override fun loadLazy(asset: String) {
+            // 逐块日志与默认路径同格式，真机脚本可以统一断言 24 条 loaded。
+            try {
+                executeAdditionalScript(asset)
+                Log.i("Script", "lazy chunk loaded: $asset")
+            } catch (t: Throwable) {
+                Log.w("Script", "lazy chunk failed: $asset", t)
+                throw t
+            }
+        }
+    }
+
+    /**
+     * 执行接口请求的启动资产：
+     *  - stdlib：立即编译执行（与默认 getCompiledScript 的第一步一致）；
+     *  - core：只编译到 [compiledScript]，执行仍由 StartCommand 负责，保持原有启动时序。
+     */
+    private fun executeStartupAsset(asset: String) {
+        val manifest = scriptManifest
+        if (manifest?.stdlib == asset) {
+            loadSharedStdlib(asset)
+            return
+        }
+        compiledScript = compileAsset(asset)
+        Log.d("Script", "CA AAR 调度: core 已编译（$asset）")
+    }
+
+    /** 编译一个 assets 脚本（不执行）；委托路径的 core 用。 */
+    @Throws(IOException::class)
+    private fun compileAsset(asset: String): JsScript {
+        val managerContext = bindContext ?: throw IOException("脚本上下文已释放")
+        val source = managerContext.assets.open(asset).bufferedReader().use { it.readText() }
+        return engine.compile(cx!!, source, asset, null)
     }
 
     /** 在主脚本之后执行额外的 JS asset，复用当前 Engine / Context / Scope。 */
@@ -314,6 +375,16 @@ class ScriptManager private constructor() {
                 reportEngineError(lastInitError)
                 return false
             }
+            // 可选路径：CA AAR 自带的 Java 启动调度接口存在时，把「stdlib → core」的顺序
+            // 交给它；不存在或失败则落回下面的默认编译路径。
+            if (prepareWithAarStartup()) {
+                if (runAfterPrepared) {
+                    startScript()
+                } else {
+                    scriptInterface?.onScriptReady()
+                }
+                return true
+            }
             try {
                 val time = SystemClock.uptimeMillis()
                 compiledScript = getCompiledScript()
@@ -332,6 +403,44 @@ class ScriptManager private constructor() {
                 scriptInterface?.onScriptReady()
             }
             return true
+        }
+
+        /**
+         * 尝试用 CA AAR 的 Java 接口接管启动调度；成功返回 true。
+         *
+         * 需要回退的三种情况：AAR 不存在、接口契约不匹配、start() 在宿主执行阶段失败。
+         * 调试文件（createDebuggable）与 hotfix 的 core 来源不是 assets，继续走默认路径。
+         */
+        private fun prepareWithAarStartup(): Boolean {
+            if (debugFile != null || hotfix != null) return false
+            val ctx = bindContext ?: return false
+            val bridge = try {
+                CaAarStartupBridge.createOrNull(ctx, aarHostCallbacks) ?: return false
+            } catch (t: Throwable) {
+                Log.w("Script", "CA AAR 启动接口桥接失败，回退默认 JS 启动", t)
+                return false
+            }
+            return try {
+                val time = SystemClock.uptimeMillis()
+                bridge.start()
+                aarStartup = bridge
+                Log.i(
+                    "Script",
+                    "CA AAR 启动接口接管启动调度（core=${
+                        scriptManifest?.core ?: "script.cjs"
+                    }, lazy=${scriptManifest?.lazy?.size ?: 0}, ${
+                        SystemClock.uptimeMillis() - time
+                    }ms）"
+                )
+                true
+            } catch (t: Throwable) {
+                // 可能出现「stdlib 已执行、core 编译失败」的半成品状态：清掉已编译的 core，
+                // 让默认路径重新走一遍（stdlib 由 loadSharedStdlib 的幂等标记避免重复求值）。
+                compiledScript = null
+                aarStartup = null
+                Log.w("Script", "CA AAR 启动接口 start() 失败，回退默认 JS 启动", t)
+                false
+            }
         }
     }
 
