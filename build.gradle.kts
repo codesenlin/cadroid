@@ -1,4 +1,5 @@
 import org.gradle.api.tasks.Delete
+import org.gradle.api.tasks.JavaExec
 
 buildscript {
     // AGP 9 的内置 Kotlin 版本绑在 AGP 自身（9.4.1 → Kotlin 2.2.10），
@@ -64,4 +65,45 @@ tasks.register<Delete>("clean") {
     group = "build"
     // Gradle 9 起 Project.buildDir 弃用，改用 layout.buildDirectory（Provider）
     delete(rootProject.layout.buildDirectory)
+}
+
+tasks.register<JavaExec>("buildApks") {
+    group = "build"
+    description = "从 AAB 生成分体 .apks（命令助手.apks）"
+    dependsOn(":app:bundleRelease")
+
+    val projectDir = rootProject.layout.projectDirectory
+    val bundletool = projectDir.file("tools/bundletool.jar")
+    val bundle = projectDir.file("app/build/outputs/bundle/release/app-release.aab")
+    val keystore = projectDir.file("app/signatures/release.keystore")
+    val passwordFile = projectDir.file("app/signatures/release.password")
+    val outDir = rootProject.layout.buildDirectory.dir("dist")
+    val outApks = outDir.map { it.file("命令助手.apks") }
+
+    classpath = files(bundletool)
+    mainClass.set("com.android.tools.build.bundletool.BundleToolMain")
+
+    doFirst {
+        if (!bundletool.asFile.exists()) {
+            throw GradleException(
+                "缺少 tools/bundletool.jar，请按 docs/apk-build.md 下载 bundletool"
+            )
+        }
+        val password = if (passwordFile.asFile.exists()) {
+            passwordFile.asFile.readText().trim().ifEmpty { "android123" }
+        } else {
+            "android123"
+        }
+        outDir.get().asFile.mkdirs()
+        args = listOf(
+            "build-apks",
+            "--bundle=${bundle.asFile}",
+            "--output=${outApks.get().asFile}",
+            "--ks=${keystore.asFile}",
+            "--ks-key-alias=testkey",
+            "--ks-pass=pass:$password",
+            "--key-pass=pass:$password",
+            "--overwrite"
+        )
+    }
 }

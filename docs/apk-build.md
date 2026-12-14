@@ -6,44 +6,36 @@
 |--------------------------------------------|----------------------------------------------------------|---------------------------------|
 | `./gradlew :app:assembleRelease`           | `app/build/outputs/apk/release/app-release-unsigned.apk` | 通用 APK（含全部 ABI）          |
 | `./gradlew :app:bundleRelease`             | `app/build/outputs/bundle/release/app-release.aab`       | App Bundle，供 Google Play 上架 |
-| `./tools/build-apks.sh`（Windows：`.bat`） | `build/dist/命令助手.apks`                               | 由 AAB 拆出的分体包             |
+| `./gradlew buildApks`                      | `build/dist/命令助手.apks`                               | 由 AAB 拆出的分体包             |
 
-正式包仍由 CA 的 `tools/main.mjs shellBuildRelease` 产出（对 APK 签名 + 放进 `build/dist`）；日常也可在 CA 跑 `npm run buildApp`。
+## 构建方式
 
-## 分体包（.apks）实测收益（旧测量，未含 quickjs-kt）
+cadroid 统一使用 Gradle 构建 APK，不依赖 Node.js 脚本：
 
-> 下面这组数据是引入 QuickJS 侧载 worker **之前**测的（当时全项目只有一个原生库
-> `libturingad.so`，约 750 KB）。现在多了一个 `libquickjs.so`（quickjs-kt，四个 ABI
-> 合计约 3.6 MB），分体包相对通用 APK 的收益会明显变大；需要时用 bundletool 重测。
-> 当前通用 release APK 实测 **6.10 MB**（未签名，含 GDT）。
->
-> 另：`libquickjs.so` / `libturingad.so` 均为 **16KB page 对齐**（Android 15+ 16KB
-> 设备的要求），来源分别是 quickjs-kt 1.0.18 与优量汇 AAR。
->
-> 2026-11-27：`app/src/main/assets/cpack` 新增多版本资源包（约 9.5 MB），上面的 APK
-> 体积和分体收益数据已经过时，需要重新测量后再更新。
+```bash
+./gradlew :app:assembleDebug
+./gradlew :app:assembleRelease
+```
 
-`bundletool get-size total --dimensions=ABI`：
+正式包仍可由 CA 的 `buildApp` / `shellBuildRelease` 生成并签名。
 
-| 目标 ABI    | 下载体积 |
-|-------------|----------|
-| arm64-v8a   | 4.04 MB  |
-| armeabi-v7a | 4.03 MB  |
-| x86         | 3.90 MB  |
+## 分体包（.apks）
 
-对照通用 APK：**4.13 MB**。
+`buildApks` 会先执行 `:app:bundleRelease`，再用 `tools/bundletool.jar` 生成带签名的分体容器：
 
-**（旧测量）只省约 90 KB（2%）。** 原因：
+```bash
+./gradlew buildApks
+```
 
-- 当时全项目只有一个原生库 `libturingad.so`（来自优量汇 AAR），三种 ABI 合计约 750 KB
-- 没有按密度/语言拆分的资源（图片只有 8 张）
-- AAB 的 `base-master.apk` 本身仍是 3.75 MB
+产物：
 
-所以**默认不产出 .apks**，只有需要上架 Google Play 时再跑 `tools/build-apks.sh`（Windows 用 `tools/build-apks.bat`）。
+```text
+build/dist/命令助手.apks
+```
 
-## bundletool
+`.apks` 是整套分体包（所有 ABI），体积远大于单设备下载体积；只有上架 Google Play 或做分体测试时才需要生成。`buildApks` 由 Gradle 的 `JavaExec` 直接调用 `tools/bundletool.jar`，不依赖 Node.js。
 
-不入库（32 MB），按需下载：
+`tools/bundletool.jar` 不入库，按需下载：
 
 ```sh
 curl -L -o tools/bundletool.jar \
@@ -52,7 +44,17 @@ curl -L -o tools/bundletool.jar \
 
 国内网络不通时走代理前缀：`https://v4.gh-proxy.org/` + 上面的 URL。
 
-## 安装 .apks
+## 手机安装
+
+### 1. 通用 APK（推荐）
+
+直接使用 `:app:assembleRelease` 产物，或 CA 的正式包导出，然后：
+
+```bash
+adb install -r app/build/outputs/apk/release/app-release-unsigned.apk
+```
+
+### 2. bundletool 安装分体
 
 ```sh
 java -jar tools/bundletool.jar install-apks --apks=build/dist/命令助手.apks
