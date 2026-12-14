@@ -8,7 +8,7 @@
 | `./gradlew :app:bundleRelease`             | `app/build/outputs/bundle/release/app-release.aab`       | App Bundle，供 Google Play 上架 |
 | `./tools/build-apks.sh`（Windows：`.bat`） | `build/dist/命令助手.apks`                               | 由 AAB 拆出的分体包             |
 
-正式包仍由 CA 的 `cabuildtools shellBuildRelease` 产出（对 APK 签名 + 放进 `build/dist`）。
+正式包仍由 CA 的 `tools/main.mjs shellBuildRelease` 产出（对 APK 签名 + 放进 `build/dist`）；日常也可在 CA 跑 `npm run buildApp`。
 
 ## 分体包（.apks）实测收益（旧测量，未含 quickjs-kt）
 

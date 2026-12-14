@@ -46,8 +46,8 @@ AGP、Kotlin、AndroidX、Rhino、QuickJS 和 buildscript 的 CVE 修补版本�
 
 ```bash
 cd ../CA
-node ./cabuildtools/main.js shellPrepareDebug     # 调试用：组装核心 → gzip → 加密 → 写入 assets
-node ./cabuildtools/main.js shellBuildRelease     # 正式包：额外做 dex 校验、zipalign、apksigner、导出
+node ./tools/main.mjs shellPrepareDebug     # 调试用：组装核心 → gzip → 加密 → 写入 assets
+node ./tools/main.mjs shellBuildRelease     # 正式包：额外做 dex 校验、zipalign、apksigner、导出
 ```
 
 - 构建工具读 CA 的 `config/shell.json`，SDK / JDK / cadroid 路径会自动探测，无需手填 local 文件
@@ -232,6 +232,8 @@ Secret 配置（逐条合并）:
 - [CHelper](https://github.com/Yancey2023/CHelper) — 基岩版命令补全内核，cadroid 集成其 Android 绑定与 cpack 资源（GPL-3.0），感谢 Yancey2023 与上游贡献者
 
 ## 文档
+
+完整索引：[docs/README.md](docs/README.md)
 
 | 文档                                                                 | 说明                                                          |
 |----------------------------------------------------------------------|---------------------------------------------------------------|
