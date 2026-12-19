@@ -135,32 +135,32 @@ app/libs/ca.aar
 > 转化 SDK 是**成套加载**的——本地没有这个 aar 时两个都不加载（`BuildConfig.GDT_ENABLED=false`，
 > 不请求广告），避免出现「投放广告但缺转化回传」的半套状态。
 
-### PEWS-API（WebSocket 协议，可选）
+### PEWSServer（WebSocket 协议，可选）
 
 CA 仓库的扩展构建产物：
 
 ```text
-CA/build/extensions/PEWS-API/pews-api.jar
+PEWSServer/PEWSServer/build/libs/pewsserver-extended-thin.jar
 ```
 
 复制到：
 
 ```text
-app/libs/pews-api.jar
+app/libs/pewsserver-extended-thin.jar
 ```
 
 普通 jar 不会自动带依赖，还需要在 `app/build.gradle.kts` 里保留：
 
 ```kotlin
 if (pewsAvailable) {
-    implementation(files("libs/pews-api.jar"))
+    implementation(files("libs/pewsserver-extended-thin.jar"))
     implementation(libs.gson)
 }
 implementation(libs.java.websocket)
 ```
 
 详细依赖见 CA 的
-[extensions/PEWS-API/MANUAL-DEPS.md](https://github.com/codesenlin/CA/blob/canary/extensions/PEWS-API/MANUAL-DEPS.md)。
+[PEWSServer](https://github.com/codesenlin/PEWSServer)。
 
 ### CHelper 解析内核（可选）
 
@@ -224,7 +224,7 @@ Secret 配置（逐条合并）:
 
 本项目使用或参考了以下开源项目，感谢作者与贡献者：
 
-- [PEWS-API](https://github.com/jocopa3/PEWS-API) — Minecraft WebSocket 协议 SDK，本仓库使用 [Android 兼容 fork](https://github.com/codesenlin/PEWS-API)
+- [PEWSServer](https://github.com/codesenlin/PEWSServer) — Minecraft WebSocket 协议服务端（ProjectXero 原版 fork）
 - [Java-WebSocket](https://github.com/TooTallNate/Java-WebSocket) — WebSocket 传输层
 - [Rhino](https://github.com/mozilla/rhino) — Android 脚本引擎
 - [quickjs-kt](https://github.com/dokar3/quickjs-kt) — Android QuickJS 绑定，侧载加速 worker（Apache-2.0）

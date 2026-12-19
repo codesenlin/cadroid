@@ -59,7 +59,7 @@ if (gdtRequested && !gdtAvailable) {
 }
 val tdAvailable = localDependency("libs/SaaS_TalkingDataSDK_Android_V5.0.40.jar", "TalkingData SDK")
 val caaccelAvailable = localDependency("libs/caaccel.jar", "CAAccel 加速库")
-val pewsAvailable = localDependency("libs/pews-api.jar", "PEWS-API")
+val pewsAvailable = localDependency("libs/pewsserver-extended-thin.jar", "PEWSServer")
 val chelperAvailable = localDependency("libs/chelper-core.aar", "CHelper")
 val securityPasteAvailable = localDependency("libs/SecurityPasteView.aar", "ITGSA 安全粘贴控件")
 
@@ -223,7 +223,7 @@ dependencies {
         implementation(files("libs/caaccel.jar"))
     }
     if (pewsAvailable) {
-        implementation(files("libs/pews-api.jar"))
+        implementation(files("libs/pewsserver-extended-thin.jar"))
         implementation(libs.gson)
     }
     if (chelperAvailable) {

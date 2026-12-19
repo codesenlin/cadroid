@@ -95,3 +95,7 @@
 
 # CHelper JNI：类名/包名参与 native 符号，不能混淆
 -keep class yancey.chelper.core.** { *; }
+
+# PEWSServer：Frame/EventBody 通过反射查找 fromJson，Gson 也依赖字段名/构造器。
+-keep class com.xero.mcpews.** { *; }
+-keepclassmembers class com.xero.mcpews.** { *; }
