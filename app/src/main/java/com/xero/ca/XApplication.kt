@@ -6,6 +6,7 @@ import android.content.pm.PackageManager
 import android.os.Build
 import android.os.Environment
 import android.util.Log
+import androidx.core.content.edit
 import com.qq.e.comm.managers.GDTAdSdk
 import com.tendcloud.tenddata.TalkingDataSDK
 import com.xero.ca.gen.Secret
@@ -68,7 +69,7 @@ class XApplication : Application() {
         @JvmStatic
         fun clearPrivacyConsent(context: Context) {
             context.getSharedPreferences(PRIVACY_PREFS, MODE_PRIVATE)
-                .edit().remove(PRIVACY_CONSENT).apply()
+                .edit { remove(PRIVACY_CONSENT) }
             Log.i("CA", "privacy consent cleared")
         }
 
@@ -79,7 +80,7 @@ class XApplication : Application() {
         @JvmStatic
         fun initPrivacySdks(context: Context) {
             context.getSharedPreferences(PRIVACY_PREFS, MODE_PRIVATE)
-                .edit().putBoolean(PRIVACY_CONSENT, true).apply()
+                .edit { putBoolean(PRIVACY_CONSENT, true) }
             val pref = Preference.getInstance(context)
             if (pref.getAnalyticsEnabled()) initAnalyticsSdk(context)
             if (pref.getAdsEnabled()) initAdsSdk(context)

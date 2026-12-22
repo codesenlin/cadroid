@@ -520,7 +520,7 @@ class ScriptInterface(manager: ScriptManager) {
         @JvmStatic
         fun callIntent(ctx: Context, intent: Intent) {
             val instance = getInstance()
-            if (instance != null && instance.mBridge != null) {
+            if (instance?.mBridge != null) {
                 Log.d("CA", "Pass intent to script: $intent")
                 instance.mBridge?.onNewIntent(intent)
             } else {
@@ -602,11 +602,11 @@ class ScriptInterface(manager: ScriptManager) {
 
         /** 返回系统安全粘贴控件；系统不支持时返回 null。 */
         @JvmStatic
-        fun newSecurePasteView(callback: Any?): android.view.View? {
+        fun newSecurePasteView(callback: Any?): View? {
             val context = getInstance()?.mContext ?: return null
             return SecurePaste.create(context) { text ->
                 try {
-                    ScriptManager.getInstance().callScriptCallback(callback, arrayOf<Any?>(text))
+                    ScriptManager.getInstance().callScriptCallback(callback, arrayOf(text))
                 } catch (t: Throwable) {
                     Log.w("SecurePaste", "callback failed", t)
                 }

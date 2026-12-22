@@ -24,8 +24,7 @@ object SecurePaste {
     private const val TAG = "SecurePaste"
 
     fun isSystemSupported(context: Context): Boolean {
-        if (Build.VERSION.SDK_INT < 36) return false
-        return try {
+        return Build.VERSION.SDK_INT >= 36 && try {
             SecurityPasteView(context).securityWidgetAvailable()
         } catch (t: Throwable) {
             Log.w(TAG, "unable to check SecurityPasteView", t)

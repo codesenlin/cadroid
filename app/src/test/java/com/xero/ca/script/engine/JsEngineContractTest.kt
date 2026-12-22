@@ -26,7 +26,7 @@ class JsEngineContractTest {
     fun callbackInvocation() {
         val engine = FakeJsEngine()
         val callback: (Array<Any?>) -> Any? = { args -> args.firstOrNull() }
-        assertEquals("text", engine.callCallback(callback, arrayOf<Any?>("text")))
+        assertEquals("text", engine.callCallback(callback, arrayOf("text")))
     }
 
     @Test
@@ -68,7 +68,7 @@ private class FakeJsEngine : JsEngine {
 
     override fun writeScriptCache(cacheFile: File, hash: ByteArray, script: JsScript) = Unit
 
-    override fun execute(context: JsContext, script: JsScript, scope: Any?): Any? =
+    override fun execute(context: JsContext, script: JsScript, scope: Any?): Any =
         (script.impl as FakeScript).source
 
     override fun callFunction(
@@ -78,6 +78,7 @@ private class FakeJsEngine : JsEngine {
         args: Array<Any?>,
     ): Any? = null
 
+    @Suppress("UNCHECKED_CAST")
     override fun call(
         context: JsContext,
         scope: Any?,
@@ -86,10 +87,11 @@ private class FakeJsEngine : JsEngine {
         args: Array<Any?>,
     ): Any? = (fn as? (Array<Any?>) -> Any?)?.invoke(args)
 
+    @Suppress("UNCHECKED_CAST")
     override fun callCallback(fn: Any?, args: Array<Any?>): Any? =
         (fn as? (Array<Any?>) -> Any?)?.invoke(args)
 
-    override fun undefined(context: JsContext, scope: Any?): Any? = "undefined"
+    override fun undefined(context: JsContext, scope: Any?): Any = "undefined"
 
     override fun wrapAsScriptable(obj: Any?, scope: Any?): Any? = obj
 

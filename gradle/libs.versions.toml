@@ -16,8 +16,8 @@ dalvik-dx = "16.0.1"
 gdt-union = "4.712.1582"
 gson = "2.15.0"
 java-websocket = "1.6.0"
-quickjs = "1.1.0"
-rhino = "1.9.2"
+quickjs = "1.1.4"
+rhino = "1.9.3"
 zip4j = "2.11.6"
 
 # buildscript 的 CVE 修补依赖

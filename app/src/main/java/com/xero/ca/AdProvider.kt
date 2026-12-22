@@ -178,7 +178,7 @@ class AdProvider {
             mHandler.removeCallbacksAndMessages(null)
             val errorCode = adError?.errorCode ?: 0
             val errorMsg = adError?.errorMsg
-            android.util.Log.i("CA", "splash ad no fill: code=" + errorCode + " msg=" + errorMsg)
+            android.util.Log.i("CA", "splash ad no fill: code=$errorCode msg=$errorMsg")
             val adEnabled = errorCode >= 5000
             reportError(errorCode, errorMsg)
             dispatchComplete(adEnabled, errorMsg)

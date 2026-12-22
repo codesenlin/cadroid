@@ -103,7 +103,7 @@ internal class CaAarStartupBridge private constructor(
         private const val STARTUP_CLASS = "com.xero.ca.aar.CaAarStartup"
 
         /** Host 是 CaAarStartup 的嵌套接口，字节码名带 $。 */
-        private const val HOST_CLASS = STARTUP_CLASS + "\$Host"
+        private const val HOST_CLASS = "$STARTUP_CLASS\$Host"
 
         /**
          * 查找并创建 AAR 调度器；AAR 不存在或契约不匹配时返回 null（调用方走默认路径）。

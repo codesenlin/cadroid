@@ -102,11 +102,11 @@ class PewsWebSocketBridge(port: Int, delegate: Listener?) {
     }
 
     fun setConnectionLostTimeout(value: Int) {
-        server.setConnectionLostTimeout(value)
+        server.connectionLostTimeout = value
     }
 
     fun setTcpNoDelay(value: Boolean) {
-        server.setTcpNoDelay(value)
+        server.isTcpNoDelay = value
     }
 
     fun isConnected(): Boolean = active?.isAvailable() == true
@@ -174,14 +174,12 @@ class PewsWebSocketBridge(port: Int, delegate: Listener?) {
                         listener.onResponse(callbackId, json)
                     }
                 })
-                .onTimeout(object : MCCommandTimeoutListener {
-                    override fun onCommandTimeout(client: MCClient, command: Command) {
-                        listener.onResponse(
-                            callbackId,
-                            "{\"body\":{\"statusCode\":-1,\"statusMessage\":\"Command timed out\"}}"
-                        )
-                    }
-                })
+                .onTimeout { client, command ->
+                    listener.onResponse(
+                        callbackId,
+                        "{\"body\":{\"statusCode\":-1,\"statusMessage\":\"Command timed out\"}}"
+                    )
+                }
             client.sendCommand(Origin.PLAYER, cmd)
             true
         } catch (_: Exception) {
@@ -196,7 +194,7 @@ class PewsWebSocketBridge(port: Int, delegate: Listener?) {
             name = event.eventName
             event.properties
         } else {
-            name = event.type?.id ?: ""
+            name = event.type.id
             MCClient.gson.toJsonTree(event)
         }
         body.addProperty("eventName", name)
