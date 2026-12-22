@@ -1,0 +1,45 @@
+ITGSA non-SDK interface scan (heuristic)
+========================================
+App: com.xero.ca.debug
+Version: 1.2.20 (20769)
+Date: 2026-12-02
+APK: CA/build/outputs/debugApk/app-debug.apk
+
+Tooling:
+  Android SDK has no veridex binary.
+  Used dexdump (build-tools 37.0.0) + DEX string scan.
+  This is not a full official hidden-API scan.
+
+Commands:
+  unzip -p app-debug.apk classes.dex > classes.dex
+  unzip -p app-debug.apk classes2.dex > classes2.dex
+  dexdump -d classes.dex > classes.dex.txt
+  dexdump -d classes2.dex > classes2.dex.txt
+  grep -E 'com/android/internal|libcore|dalvik/system|sun/misc|ActivityThread|VMRuntime' ...
+
+Findings:
+1. com.qq.gdt.action.i.d.b
+   - java.lang.Class.forName("android.app.ActivityThread")
+   - getMethod("currentActivityThread")
+   - dalvik.system.VMRuntime reflection
+   Source: GDT Action SDK (com.qq.gdt.action)
+
+2. com.faendir.rhino_android.FileAndroidClassLoader
+   - dalvik.system.PathClassLoader
+   - dalvik.system.DexClassLoader
+   Source: Rhino Android helper (dynamic dex cache)
+
+3. sun.misc.Unsafe references
+   Source: Kotlin/Android desugaring runtime
+
+No direct com.android.internal / libcore references found.
+
+Risk:
+  - GDT hidden-API reflection may be blocked/limited on newer Android.
+  - Ads currently return 100133 (invalid placement), so GDT is not providing value.
+  - Rhino dynamic dex loading is subject to Android 14 dynamic code loading rules.
+
+Recommendation:
+  - Build without GDT (-Pca.withGdt=false) if ads stay disabled.
+  - Upgrade GDT if ads are ever restored.
+  - Keep Rhino dex cache read-only and re-check targetSdk 37.

@@ -1,0 +1,29 @@
+ITGSA privacy consent evidence
+=============================
+App: com.xero.ca.debug
+Version: 1.2.20 (20769)
+Device: OPPO PERM10 / Android 14 (API 34)
+Date: 2026-12-01
+
+Scenario:
+  App already has agreement accepted; restart after privacy gating change.
+
+Observed:
+  /data/user/0/com.xero.ca.debug/shared_prefs/privacy.xml
+  <boolean name="sdk_consent" value="true" />
+
+Meaning:
+  CA called ScriptInterface.initPrivacySdks() after agreement was present.
+  GDT / TalkingData are no longer initialized in XApplication.onCreate
+  before consent.
+
+Update 2026-12-01:
+  SDK init is split by switch:
+    analytics off -> TalkingData not initialized
+    ads off       -> GDT not initialized
+  Agreement version change / restore default clears sdk_consent.
+
+Still to test:
+  Fresh install -> no prior agreement -> verify privacy.xml absent
+  and GDT / TalkingData not initialized until the user taps 开始使用.
+  Runtime switch-on after consent initializes the corresponding SDK.

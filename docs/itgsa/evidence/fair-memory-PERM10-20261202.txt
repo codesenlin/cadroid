@@ -1,0 +1,26 @@
+ITGSA fair memory - OPPO PERM10
+===============================
+Device: OPPO PERM10 / Android 14 / API 34
+App: com.xero.ca.debug 1.2.20 (20769)
+Date: 2026-12-02
+
+Receiver registered:
+  D/FairMemory: Fair memory receiver registered
+
+Debug-only flat broadcast (adb cannot build the nested common Bundle/Binder):
+  adb shell am broadcast -a itgsa.intent.action.TRIM -p com.xero.ca.debug \
+    --ei notifyType 1000 --ei notifyId 1 --es action TRIM --es reason test
+  adb shell am broadcast -a itgsa.intent.action.KILL -p com.xero.ca.debug \
+    --ei notifyType 1000 --ei notifyId 2 --es action KILL --es reason test
+
+Observed:
+  D/FairMemory: Fair memory broadcast: itgsa.intent.action.TRIM
+  W/FairMemory: notify type=1000 id=1 action=TRIM reason=test pss=-1/-1 heap=-1/-1 kill=false
+  D/FairMemory: Fair memory handled: trimmed
+  D/FairMemory: Fair memory broadcast: itgsa.intent.action.KILL
+  W/FairMemory: notify type=1000 id=2 action=KILL reason=test pss=-1/-1 heap=-1/-1 kill=true
+  D/FairMemory: Fair memory handled: saved
+
+Limit:
+  adb broadcast cannot carry the system's Binder callback; the 3s reply path
+  still needs the OEM/system fair-memory service to verify.
